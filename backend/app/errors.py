@@ -1,6 +1,8 @@
-"""Error envelope (R6.2): every failure returns {"error": {"code", "message", "details"}}."""
+"""Error envelope (R6.2): every failure returns {"error": {"code", "message", "details"}}.
 
-import logging
+Unexpected errors become a 500 envelope in app.middleware, so the response keeps its request ID.
+"""
+
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -8,8 +10,6 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
-
-logger = logging.getLogger("cco.errors")
 
 STATUS_CODES = {
     400: "bad_request",
@@ -82,8 +82,3 @@ def install_error_handlers(app: FastAPI) -> None:
     async def http_error(_request: Request, error: StarletteHTTPException) -> JSONResponse:
         code = STATUS_CODES.get(error.status_code, "error")
         return envelope(error.status_code, code, str(error.detail))
-
-    @app.exception_handler(Exception)
-    async def unexpected_error(request: Request, error: Exception) -> JSONResponse:
-        logger.exception("Unhandled error", extra={"path": request.url.path})
-        return envelope(500, "internal_error", "An unexpected error occurred.")

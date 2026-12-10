@@ -13,6 +13,7 @@ from app.config import Settings, get_settings
 from app.db import make_engine, make_sessionmaker, run_migrations
 from app.errors import install_error_handlers
 from app.logging_config import configure_logging
+from app.middleware import RequestContextMiddleware
 
 API_PREFIX = "/api/v1"
 
@@ -48,7 +49,10 @@ def create_app(
         allow_origins=settings.cors_origins,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Request-ID"],
     )
+    # Added last, so it is the outermost layer: CORS responses and 500s get a request ID too.
+    app.add_middleware(RequestContextMiddleware)
 
     @app.get("/healthz", tags=["health"], summary="Liveness check")
     def healthz() -> dict[str, str]:

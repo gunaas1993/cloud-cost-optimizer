@@ -126,7 +126,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T4.1** (P0) Add the error envelope and exception handlers for 404, 409, 413, 422, and 500.
   * Refs: R6.2
   * Done when: tests check the envelope for each status.
-- [ ] **T4.2** (P1) Add request ID middleware and request logging.
+- [x] **T4.2** (P1) Add request ID middleware and request logging.
   * Refs: R6.6, N6
   * Done when: a test checks the `X-Request-ID` header.
 - [ ] **T4.3** (P0) Add `POST /api/v1/demo/seed`, `GET /readyz`, and `GET /api/v1/meta`.
