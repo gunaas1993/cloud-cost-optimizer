@@ -66,7 +66,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T1.5** Write the inventory JSON parser and document the format in `docs/inventory-format.md`.
   * Refs: R2.1, D6.3
   * Done when: both sample inventories load. Missing required fields produce clear errors.
-- [ ] **T1.6** Write the ingestion service and the endpoints `POST`, `GET` (list and one), and `DELETE /api/v1/ingestions`. Include the size limit, the SHA-256 duplicate check (`force=true` replaces the earlier ingestion, D7.5), and batch inserts.
+- [x] **T1.6** Write the ingestion service and the endpoints `POST`, `GET` (list and one), and `DELETE /api/v1/ingestions`. Include the size limit, the SHA-256 duplicate check (`force=true` replaces the earlier ingestion, D7.5), and batch inserts.
   * Refs: R1.6, R1.7, R1.8, R1.12, R6.3, D10
   * Done when: API tests cover 201, 409, a forced re-upload that leaves one ingestion and no doubled cost rows, a failed forced re-upload that keeps the earlier one, an overlapping export that replaces the earlier rows, 413, 422, list paging, and delete.
 
