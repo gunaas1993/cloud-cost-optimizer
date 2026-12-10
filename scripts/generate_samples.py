@@ -156,9 +156,17 @@ def ebs_charge(volume_id: str, region: str, volume_type: str, size: int, tags=No
     monthly = EBS_GB_MONTH[volume_type] * size
     charges.append(
         Charge(
-            "aws", AWS_ACCOUNT, region, "AmazonEC2",
-            f"{REGION_PREFIX[region]}EBS:VolumeUsage.{volume_type}", volume_id,
-            q6(Decimal(size) / DAYS), "GB-Mo", q6(monthly / DAYS), tags or {}, first_day,
+            "aws",
+            AWS_ACCOUNT,
+            region,
+            "AmazonEC2",
+            f"{REGION_PREFIX[region]}EBS:VolumeUsage.{volume_type}",
+            volume_id,
+            q6(Decimal(size) / DAYS),
+            "GB-Mo",
+            q6(monthly / DAYS),
+            tags or {},
+            first_day,
         )
     )
 
@@ -167,19 +175,48 @@ def snapshot_charge(snapshot_id: str, region: str, size: int, tags=None):
     arn = f"arn:aws:ec2:{region}:{AWS_ACCOUNT}:snapshot/{snapshot_id}"
     charges.append(
         Charge(
-            "aws", AWS_ACCOUNT, region, "AmazonEC2", f"{REGION_PREFIX[region]}EBS:SnapshotUsage",
-            arn, q6(Decimal(size) / DAYS), "GB-Mo", q6(SNAPSHOT_GB_MONTH * size / DAYS),
+            "aws",
+            AWS_ACCOUNT,
+            region,
+            "AmazonEC2",
+            f"{REGION_PREFIX[region]}EBS:SnapshotUsage",
+            arn,
+            q6(Decimal(size) / DAYS),
+            "GB-Mo",
+            q6(SNAPSHOT_GB_MONTH * size / DAYS),
             tags or {},
         )
     )
 
 
-def hourly_charge(provider, account, region, service, usage_type, resource_id, hourly, unit="Hrs",
-                  tags=None, first_day=0, meter_sub_category="", meter_name=""):
+def hourly_charge(
+    provider,
+    account,
+    region,
+    service,
+    usage_type,
+    resource_id,
+    hourly,
+    unit="Hrs",
+    tags=None,
+    first_day=0,
+    meter_sub_category="",
+    meter_name="",
+):
     charges.append(
         Charge(
-            provider, account, region, service, usage_type, resource_id, Decimal(24), unit,
-            q6(hourly * 24), tags or {}, first_day, meter_sub_category=meter_sub_category,
+            provider,
+            account,
+            region,
+            service,
+            usage_type,
+            resource_id,
+            Decimal(24),
+            unit,
+            q6(hourly * 24),
+            tags or {},
+            first_day,
+            meter_sub_category=meter_sub_category,
             meter_name=meter_name,
         )
     )
@@ -187,9 +224,14 @@ def hourly_charge(provider, account, region, service, usage_type, resource_id, h
 
 def instance_charge(instance_id: str, region: str, instance_type: str, tags=None):
     hourly_charge(
-        "aws", AWS_ACCOUNT, region, "AmazonEC2",
-        f"{REGION_PREFIX[region]}BoxUsage:{instance_type}", instance_id,
-        EC2_HOURLY[instance_type], tags=tags,
+        "aws",
+        AWS_ACCOUNT,
+        region,
+        "AmazonEC2",
+        f"{REGION_PREFIX[region]}BoxUsage:{instance_type}",
+        instance_id,
+        EC2_HOURLY[instance_type],
+        tags=tags,
     )
 
 
@@ -199,8 +241,13 @@ def build_aws() -> None:
     # ---- Waste: 3 unattached volumes -------------------------------------------------
     vol_a = "vol-0a1b2c3d4e5f60718"  # the worked example volume (design section 18)
     aws_resource(
-        resource_id=vol_a, resource_type="ebs_volume", region=use1, name="old-build-cache",
-        state="available", size_gb=100, created_at="2026-03-02T10:00:00Z",
+        resource_id=vol_a,
+        resource_type="ebs_volume",
+        region=use1,
+        name="old-build-cache",
+        state="available",
+        size_gb=100,
+        created_at="2026-03-02T10:00:00Z",
         attributes={"volume_type": "gp3", "iops": 3000},
         tags={"Name": "old-build-cache", "team": "ci"},
     )
@@ -209,8 +256,13 @@ def build_aws() -> None:
 
     vol_b = "vol-0d4e5f60718293a4b"
     aws_resource(
-        resource_id=vol_b, resource_type="ebs_volume", region=euw1, name="legacy-db-data",
-        state="available", size_gb=500, created_at="2025-09-14T08:30:00Z",
+        resource_id=vol_b,
+        resource_type="ebs_volume",
+        region=euw1,
+        name="legacy-db-data",
+        state="available",
+        size_gb=500,
+        created_at="2025-09-14T08:30:00Z",
         attributes={"volume_type": "gp2", "iops": 1500},
         tags={"Name": "legacy-db-data", "team": "data"},
     )
@@ -219,62 +271,118 @@ def build_aws() -> None:
 
     vol_c = "vol-0e5f60718293a4b5c"  # created after the billing period: priced by estimate
     aws_resource(
-        resource_id=vol_c, resource_type="ebs_volume", region=use1, name="perf-test-scratch",
-        state="available", size_gb=50, created_at="2026-12-05T14:00:00Z",
+        resource_id=vol_c,
+        resource_type="ebs_volume",
+        region=use1,
+        name="perf-test-scratch",
+        state="available",
+        size_gb=50,
+        created_at="2026-12-05T14:00:00Z",
         attributes={"volume_type": "io1", "iops": 2500},
         tags={"Name": "perf-test-scratch", "team": "perf"},
     )
     expected.append(
         Expected(
-            "AWS-EBS-UNATTACHED", "aws", vol_c, "ebs_volume", use1, None,
-            EBS_GB_MONTH["io1"] * 50, "created after the billing period, so estimated",
+            "AWS-EBS-UNATTACHED",
+            "aws",
+            vol_c,
+            "ebs_volume",
+            use1,
+            None,
+            EBS_GB_MONTH["io1"] * 50,
+            "created after the billing period, so estimated",
         )
     )
 
     # ---- Waste: 2 idle Elastic IPs in the inventory, 1 known only from billing --------
     eip_a, eip_a_ip = "eipalloc-0a11b22c33d44e55f", "3.208.15.40"
     aws_resource(
-        resource_id=eip_a, resource_type="elastic_ip", region=use1, name="old-vpn-endpoint",
-        state="unassociated", created_at="2025-11-02T12:00:00Z",
+        resource_id=eip_a,
+        resource_type="elastic_ip",
+        region=use1,
+        name="old-vpn-endpoint",
+        state="unassociated",
+        created_at="2025-11-02T12:00:00Z",
         attributes={"allocation_id": eip_a, "public_ip": eip_a_ip, "association_id": None},
         tags={"Name": "old-vpn-endpoint"},
     )
-    hourly_charge("aws", AWS_ACCOUNT, use1, "AmazonEC2", "USE1-PublicIPv4:IdleAddress", eip_a,
-                  IPV4_HOURLY)
+    hourly_charge(
+        "aws", AWS_ACCOUNT, use1, "AmazonEC2", "USE1-PublicIPv4:IdleAddress", eip_a, IPV4_HOURLY
+    )
     expected.append(Expected("AWS-EIP-IDLE", "aws", eip_a, "elastic_ip", use1, [eip_a]))
 
     eip_b, eip_b_ip = "eipalloc-0b22c33d44e55f660", "54.12.0.10"
     aws_resource(
-        resource_id=eip_b, resource_type="elastic_ip", region=euw1, name="test-nat-ip",
-        state="unassociated", created_at="2026-11-11T00:00:00Z",
+        resource_id=eip_b,
+        resource_type="elastic_ip",
+        region=euw1,
+        name="test-nat-ip",
+        state="unassociated",
+        created_at="2026-11-11T00:00:00Z",
         attributes={"allocation_id": eip_b, "public_ip": eip_b_ip, "association_id": None},
         tags={"Name": "test-nat-ip"},
     )
     # Billed under the IP address, not the allocation ID (assumption A2), for 20 days.
-    hourly_charge("aws", AWS_ACCOUNT, euw1, "AmazonEC2", "EUW1-PublicIPv4:IdleAddress", eip_b_ip,
-                  IPV4_HOURLY, first_day=10)
+    hourly_charge(
+        "aws",
+        AWS_ACCOUNT,
+        euw1,
+        "AmazonEC2",
+        "EUW1-PublicIPv4:IdleAddress",
+        eip_b_ip,
+        IPV4_HOURLY,
+        first_day=10,
+    )
     expected.append(
-        Expected("AWS-EIP-IDLE", "aws", eip_b, "elastic_ip", euw1, [f"ip:{eip_b_ip}"],
-                 note="billed under its IP address for 20 days")
+        Expected(
+            "AWS-EIP-IDLE",
+            "aws",
+            eip_b,
+            "elastic_ip",
+            euw1,
+            [f"ip:{eip_b_ip}"],
+            note="billed under its IP address for 20 days",
+        )
     )
 
     billing_only_ip = "52.4.200.17"
-    hourly_charge("aws", AWS_ACCOUNT, use1, "AmazonEC2", "USE1-PublicIPv4:IdleAddress",
-                  billing_only_ip, IPV4_HOURLY)
+    hourly_charge(
+        "aws",
+        AWS_ACCOUNT,
+        use1,
+        "AmazonEC2",
+        "USE1-PublicIPv4:IdleAddress",
+        billing_only_ip,
+        IPV4_HOURLY,
+    )
     expected.append(
-        Expected("AWS-EIP-IDLE", "aws", billing_only_ip, "elastic_ip", use1,
-                 [f"ip:{billing_only_ip}"], note="not in the inventory: billing alone (R3.3)")
+        Expected(
+            "AWS-EIP-IDLE",
+            "aws",
+            billing_only_ip,
+            "elastic_ip",
+            use1,
+            [f"ip:{billing_only_ip}"],
+            note="not in the inventory: billing alone (R3.3)",
+        )
     )
 
     # ---- Waste: idle m5.xlarge ----------------------------------------------------------
     idle_i = "i-0f1e2d3c4b5a69788"
     aws_resource(
-        resource_id=idle_i, resource_type="ec2_instance", region=use1, name="reporting-batch",
-        state="running", created_at="2025-06-20T09:00:00Z",
-        attributes={"instance_type": "m5.xlarge", "attached_volume_ids": [],
-                    "kept_volume_ids": []},
-        metrics={"cpu_avg_pct": 1.2, "cpu_max_pct": 6.0, "network_bytes_per_day": 1500000,
-                 "metric_days": 14},
+        resource_id=idle_i,
+        resource_type="ec2_instance",
+        region=use1,
+        name="reporting-batch",
+        state="running",
+        created_at="2025-06-20T09:00:00Z",
+        attributes={"instance_type": "m5.xlarge", "attached_volume_ids": [], "kept_volume_ids": []},
+        metrics={
+            "cpu_avg_pct": 1.2,
+            "cpu_max_pct": 6.0,
+            "network_bytes_per_day": 1500000,
+            "metric_days": 14,
+        },
         tags={"Name": "reporting-batch", "team": "analytics"},
     )
     instance_charge(idle_i, use1, "m5.xlarge", {"team": "analytics"})
@@ -283,22 +391,44 @@ def build_aws() -> None:
     # ---- Waste: instance stopped 45 days ago with a 200 GB gp3 volume -----------------
     stopped_i, stopped_vol = "i-0a9b8c7d6e5f40312", "vol-0c7d6e5f4a3b21908"
     aws_resource(
-        resource_id=stopped_i, resource_type="ec2_instance", region=use1, name="old-jenkins",
-        state="stopped", created_at="2024-02-11T10:00:00Z",
-        attributes={"instance_type": "t3.large", "stopped_since": days_before_now(45),
-                    "attached_volume_ids": [stopped_vol], "kept_volume_ids": []},
+        resource_id=stopped_i,
+        resource_type="ec2_instance",
+        region=use1,
+        name="old-jenkins",
+        state="stopped",
+        created_at="2024-02-11T10:00:00Z",
+        attributes={
+            "instance_type": "t3.large",
+            "stopped_since": days_before_now(45),
+            "attached_volume_ids": [stopped_vol],
+            "kept_volume_ids": [],
+        },
         metrics={"metric_days": 0},
         tags={"Name": "old-jenkins", "team": "ci"},
     )
     aws_resource(
-        resource_id=stopped_vol, resource_type="ebs_volume", region=use1, name="old-jenkins-root",
-        state="in-use", attached_to=stopped_i, size_gb=200, created_at="2024-02-11T10:00:00Z",
-        attributes={"volume_type": "gp3", "iops": 3000}, tags={"Name": "old-jenkins-root"},
+        resource_id=stopped_vol,
+        resource_type="ebs_volume",
+        region=use1,
+        name="old-jenkins-root",
+        state="in-use",
+        attached_to=stopped_i,
+        size_gb=200,
+        created_at="2024-02-11T10:00:00Z",
+        attributes={"volume_type": "gp3", "iops": 3000},
+        tags={"Name": "old-jenkins-root"},
     )
     ebs_charge(stopped_vol, use1, "gp3", 200)
     expected.append(
-        Expected("AWS-EC2-STOPPED", "aws", stopped_i, "ec2_instance", use1, [stopped_vol],
-                 note="priced from its attached volume")
+        Expected(
+            "AWS-EC2-STOPPED",
+            "aws",
+            stopped_i,
+            "ec2_instance",
+            use1,
+            [stopped_vol],
+            note="priced from its attached volume",
+        )
     )
 
     # ---- Waste: 4 orphaned snapshots ----------------------------------------------------
@@ -309,8 +439,13 @@ def build_aws() -> None:
         ("snap-0d1a2b3c4d5e6f704", use1, 20, "2026-08-01T03:00:00Z"),
     ]:
         aws_resource(
-            resource_id=snap_id, resource_type="ebs_snapshot", region=region,
-            name=f"backup-{snap_id[-3:]}", state="completed", size_gb=size, created_at=created,
+            resource_id=snap_id,
+            resource_type="ebs_snapshot",
+            region=region,
+            name=f"backup-{snap_id[-3:]}",
+            state="completed",
+            size_gb=size,
+            created_at=created,
             attributes={"source_volume_id": f"vol-0dead{snap_id[-12:]}", "used_by_ami_ids": []},
         )
         snapshot_charge(snap_id, region, size)
@@ -319,52 +454,93 @@ def build_aws() -> None:
         )
 
     # ---- Waste: ALB with no healthy targets -------------------------------------------
-    idle_alb = f"arn:aws:elasticloadbalancing:{use1}:{AWS_ACCOUNT}:loadbalancer/app/staging-web/50dc6c495c0c9188"
+    idle_alb = (
+        f"arn:aws:elasticloadbalancing:{use1}:{AWS_ACCOUNT}"
+        ":loadbalancer/app/staging-web/50dc6c495c0c9188"
+    )
     aws_resource(
-        resource_id=idle_alb, resource_type="load_balancer", region=use1, name="staging-web",
-        state="active", created_at="2025-10-01T12:00:00Z",
+        resource_id=idle_alb,
+        resource_type="load_balancer",
+        region=use1,
+        name="staging-web",
+        state="active",
+        created_at="2025-10-01T12:00:00Z",
         attributes={"type": "application", "healthy_target_count": 0, "arn": idle_alb},
         tags={"env": "staging"},
     )
-    hourly_charge("aws", AWS_ACCOUNT, use1, "AWSELB", "USE1-LoadBalancerUsage", idle_alb,
-                  ALB_HOURLY, tags={"env": "staging"})
-    expected.append(
-        Expected("AWS-ELB-IDLE", "aws", idle_alb, "load_balancer", use1, [idle_alb])
+    hourly_charge(
+        "aws",
+        AWS_ACCOUNT,
+        use1,
+        "AWSELB",
+        "USE1-LoadBalancerUsage",
+        idle_alb,
+        ALB_HOURLY,
+        tags={"env": "staging"},
     )
+    expected.append(Expected("AWS-ELB-IDLE", "aws", idle_alb, "load_balancer", use1, [idle_alb]))
 
     # ---- Waste: NAT gateway with 0.2 GB processed (billing only) -----------------------
     nat = "nat-0a1b2c3d4e5f67890"
     hourly_charge("aws", AWS_ACCOUNT, use1, "AmazonEC2", "USE1-NatGateway-Hours", nat, NAT_HOURLY)
     nat_gb_per_day = q6(Decimal("0.2") / DAYS)
     charges.append(
-        Charge("aws", AWS_ACCOUNT, use1, "AmazonEC2", "USE1-NatGateway-Bytes", nat,
-               nat_gb_per_day, "GB", q6(nat_gb_per_day * NAT_PER_GB))
+        Charge(
+            "aws",
+            AWS_ACCOUNT,
+            use1,
+            "AmazonEC2",
+            "USE1-NatGateway-Bytes",
+            nat,
+            nat_gb_per_day,
+            "GB",
+            q6(nat_gb_per_day * NAT_PER_GB),
+        )
     )
     expected.append(
-        Expected("AWS-NAT-IDLE", "aws", nat, "nat_gateway", use1, [nat],
-                 note="billing only: 0.2 GB processed")
+        Expected(
+            "AWS-NAT-IDLE",
+            "aws",
+            nat,
+            "nat_gateway",
+            use1,
+            [nat],
+            note="billing only: 0.2 GB processed",
+        )
     )
 
     # ---- Decoys: busy instances with attached volumes ---------------------------------
     busy = [("i-0c3d4e5f607182930", "m5.large", "api-server")] + [
         (f"i-0{rand_hex()}", t, n)
-        for t, n in [("t3.medium", "web-1"), ("c5.large", "worker-1"), ("r5.large", "cache-1"),
-                     ("t3.small", "bastion")]
+        for t, n in [
+            ("t3.medium", "web-1"),
+            ("c5.large", "worker-1"),
+            ("r5.large", "cache-1"),
+            ("t3.small", "bastion"),
+        ]
     ]
     for index, (instance_id, instance_type, name) in enumerate(busy):
-        volumes = (
-            ["vol-0b2c3d4e5f6071829"] if index == 0 else [f"vol-0{rand_hex()}"]
-        )
+        volumes = ["vol-0b2c3d4e5f6071829"] if index == 0 else [f"vol-0{rand_hex()}"]
         if index == 1:
             volumes.append(f"vol-0{rand_hex()}")  # 6 attached volumes in total
         aws_resource(
-            resource_id=instance_id, resource_type="ec2_instance", region=use1, name=name,
-            state="running", created_at="2025-01-15T09:00:00Z",
-            attributes={"instance_type": instance_type, "attached_volume_ids": volumes,
-                        "kept_volume_ids": []},
-            metrics={"cpu_avg_pct": round(rng.uniform(20, 70), 1),
-                     "cpu_max_pct": round(rng.uniform(75, 100), 1),
-                     "network_bytes_per_day": rng.randrange(10**8, 10**10), "metric_days": 14},
+            resource_id=instance_id,
+            resource_type="ec2_instance",
+            region=use1,
+            name=name,
+            state="running",
+            created_at="2025-01-15T09:00:00Z",
+            attributes={
+                "instance_type": instance_type,
+                "attached_volume_ids": volumes,
+                "kept_volume_ids": [],
+            },
+            metrics={
+                "cpu_avg_pct": round(rng.uniform(20, 70), 1),
+                "cpu_max_pct": round(rng.uniform(75, 100), 1),
+                "network_bytes_per_day": rng.randrange(10**8, 10**10),
+                "metric_days": 14,
+            },
             tags={"Name": name, "team": "platform"},
         )
         instance_charge(instance_id, use1, instance_type, {"team": "platform"})
@@ -372,31 +548,49 @@ def build_aws() -> None:
         for volume_id in volumes:
             size = 50 if volume_id == "vol-0b2c3d4e5f6071829" else rng.choice([20, 30, 80])
             aws_resource(
-                resource_id=volume_id, resource_type="ebs_volume", region=use1,
-                name=f"{name}-data", state="in-use", attached_to=instance_id, size_gb=size,
+                resource_id=volume_id,
+                resource_type="ebs_volume",
+                region=use1,
+                name=f"{name}-data",
+                state="in-use",
+                attached_to=instance_id,
+                size_gb=size,
                 created_at="2025-01-15T09:00:00Z",
-                attributes={"volume_type": "gp3", "iops": 3000}, tags={"Name": f"{name}-data"},
+                attributes={"volume_type": "gp3", "iops": 3000},
+                tags={"Name": f"{name}-data"},
             )
             ebs_charge(volume_id, use1, "gp3", size)
             decoys.append(f"`{volume_id}`: volume attached to `{instance_id}`")
 
     eip_used, eip_used_ip = "eipalloc-0c33d44e55f660a71", "34.200.1.5"
     aws_resource(
-        resource_id=eip_used, resource_type="elastic_ip", region=use1, name="api-ip",
-        state="associated", created_at="2025-01-15T09:00:00Z",
-        attributes={"allocation_id": eip_used, "public_ip": eip_used_ip,
-                    "association_id": "eipassoc-0a1b2c3d4e5f60789"},
+        resource_id=eip_used,
+        resource_type="elastic_ip",
+        region=use1,
+        name="api-ip",
+        state="associated",
+        created_at="2025-01-15T09:00:00Z",
+        attributes={
+            "allocation_id": eip_used,
+            "public_ip": eip_used_ip,
+            "association_id": "eipassoc-0a1b2c3d4e5f60789",
+        },
         tags={"Name": "api-ip"},
     )
-    hourly_charge("aws", AWS_ACCOUNT, use1, "AmazonEC2", "USE1-PublicIPv4:InUseAddress", eip_used,
-                  IPV4_HOURLY)
+    hourly_charge(
+        "aws", AWS_ACCOUNT, use1, "AmazonEC2", "USE1-PublicIPv4:InUseAddress", eip_used, IPV4_HOURLY
+    )
     decoys.append(f"`{eip_used}`: Elastic IP associated with `i-0c3d4e5f607182930`")
 
     for days_old in (30, 10, 60):
         snap_id = f"snap-0{rand_hex()}"
         aws_resource(
-            resource_id=snap_id, resource_type="ebs_snapshot", region=use1,
-            name=f"nightly-{days_old}d", state="completed", size_gb=50,
+            resource_id=snap_id,
+            resource_type="ebs_snapshot",
+            region=use1,
+            name=f"nightly-{days_old}d",
+            state="completed",
+            size_gb=50,
             created_at=days_before_now(days_old),
             attributes={"source_volume_id": "vol-0b2c3d4e5f6071829", "used_by_ami_ids": []},
         )
@@ -406,39 +600,99 @@ def build_aws() -> None:
     ami_id = "ami-0123456789abcdef0"
     ami_snaps = [f"snap-0{rand_hex()}", f"snap-0{rand_hex()}"]
     aws_resource(
-        resource_id=ami_id, resource_type="ami", region=use1, name="golden-image-2025",
-        state="available", created_at="2025-12-01T00:00:00Z",
+        resource_id=ami_id,
+        resource_type="ami",
+        region=use1,
+        name="golden-image-2025",
+        state="available",
+        created_at="2025-12-01T00:00:00Z",
         attributes={"snapshot_ids": ami_snaps},
     )
     for snap_id in ami_snaps:
         aws_resource(
-            resource_id=snap_id, resource_type="ebs_snapshot", region=use1,
-            name="golden-image-2025", state="completed", size_gb=30,
+            resource_id=snap_id,
+            resource_type="ebs_snapshot",
+            region=use1,
+            name="golden-image-2025",
+            state="completed",
+            size_gb=30,
             created_at="2025-12-01T00:00:00Z",
-            attributes={"source_volume_id": f"vol-0dead{snap_id[-12:]}",
-                        "used_by_ami_ids": [ami_id]},
+            attributes={
+                "source_volume_id": f"vol-0dead{snap_id[-12:]}",
+                "used_by_ami_ids": [ami_id],
+            },
         )
         snapshot_charge(snap_id, use1, 30)
         decoys.append(f"`{snap_id}`: old snapshot used by AMI `{ami_id}`")
 
-    busy_alb = f"arn:aws:elasticloadbalancing:{use1}:{AWS_ACCOUNT}:loadbalancer/app/prod-web/7c1d2e3f4a5b6c7d"
+    busy_alb = (
+        f"arn:aws:elasticloadbalancing:{use1}:{AWS_ACCOUNT}"
+        ":loadbalancer/app/prod-web/7c1d2e3f4a5b6c7d"
+    )
     aws_resource(
-        resource_id=busy_alb, resource_type="load_balancer", region=use1, name="prod-web",
-        state="active", created_at="2025-01-15T09:00:00Z",
+        resource_id=busy_alb,
+        resource_type="load_balancer",
+        region=use1,
+        name="prod-web",
+        state="active",
+        created_at="2025-01-15T09:00:00Z",
         attributes={"type": "application", "healthy_target_count": 2, "arn": busy_alb},
         tags={"env": "prod"},
     )
-    hourly_charge("aws", AWS_ACCOUNT, use1, "AWSELB", "USE1-LoadBalancerUsage", busy_alb,
-                  ALB_HOURLY, tags={"env": "prod"})
-    hourly_charge("aws", AWS_ACCOUNT, use1, "AWSELB", "USE1-LCUUsage", busy_alb,
-                  LCU_HOURLY * 3, unit="LCU-Hrs", tags={"env": "prod"})
+    hourly_charge(
+        "aws",
+        AWS_ACCOUNT,
+        use1,
+        "AWSELB",
+        "USE1-LoadBalancerUsage",
+        busy_alb,
+        ALB_HOURLY,
+        tags={"env": "prod"},
+    )
+    hourly_charge(
+        "aws",
+        AWS_ACCOUNT,
+        use1,
+        "AWSELB",
+        "USE1-LCUUsage",
+        busy_alb,
+        LCU_HOURLY * 3,
+        unit="LCU-Hrs",
+        tags={"env": "prod"},
+    )
     decoys.append("`prod-web` load balancer: 2 healthy targets")
 
     # ---- Account-level lines that never count as waste (R1.9) -------------------------
-    charges.append(Charge("aws", AWS_ACCOUNT, use1, "AWSSupportBusiness", "Tax", None,
-                          Decimal(0), "", Decimal("12.34"), first_day=29, charge_type="Tax"))
-    charges.append(Charge("aws", AWS_ACCOUNT, use1, "AmazonEC2", "Credit", None, Decimal(0), "",
-                          Decimal("-5.00"), first_day=29, charge_type="Credit"))
+    charges.append(
+        Charge(
+            "aws",
+            AWS_ACCOUNT,
+            use1,
+            "AWSSupportBusiness",
+            "Tax",
+            None,
+            Decimal(0),
+            "",
+            Decimal("12.34"),
+            first_day=29,
+            charge_type="Tax",
+        )
+    )
+    charges.append(
+        Charge(
+            "aws",
+            AWS_ACCOUNT,
+            use1,
+            "AmazonEC2",
+            "Credit",
+            None,
+            Decimal(0),
+            "",
+            Decimal("-5.00"),
+            first_day=29,
+            charge_type="Credit",
+        )
+    )
 
 
 def az_id(group: str, kind: str, name: str) -> str:
@@ -453,9 +707,18 @@ def az_disk_charge(disk_id: str, sku: str, size: int, tier: str, tags=None):
     }[sku]
     charges.append(
         Charge(
-            "azure", AZ_SUB, "eastus", "Storage", f"{sub_category}/{tier} LRS Disk", disk_id,
-            q6(Decimal(1) / DAYS), "1/Month", q6(AZ_DISK_GB_MONTH[sku] * size / DAYS),
-            tags or {}, meter_sub_category=sub_category, meter_name=f"{tier} LRS Disk",
+            "azure",
+            AZ_SUB,
+            "eastus",
+            "Storage",
+            f"{sub_category}/{tier} LRS Disk",
+            disk_id,
+            q6(Decimal(1) / DAYS),
+            "1/Month",
+            q6(AZ_DISK_GB_MONTH[sku] * size / DAYS),
+            tags or {},
+            meter_sub_category=sub_category,
+            meter_name=f"{tier} LRS Disk",
         )
     )
 
@@ -463,16 +726,35 @@ def az_disk_charge(disk_id: str, sku: str, size: int, tier: str, tags=None):
 def az_vm_charge(vm_id: str, size: str, tags=None):
     series = "Dsv5 Series" if "D" in size.split("_")[1] else "BS Series"
     meter = size.replace("Standard_", "").replace("_", " ")
-    hourly_charge("azure", AZ_SUB, "eastus", "Virtual Machines", f"{series}/{meter}", vm_id,
-                  AZ_VM_HOURLY[size], unit="1 Hour", tags=tags, meter_sub_category=series,
-                  meter_name=meter)
+    hourly_charge(
+        "azure",
+        AZ_SUB,
+        "eastus",
+        "Virtual Machines",
+        f"{series}/{meter}",
+        vm_id,
+        AZ_VM_HOURLY[size],
+        unit="1 Hour",
+        tags=tags,
+        meter_sub_category=series,
+        meter_name=meter,
+    )
 
 
 def az_pip_charge(pip_id: str, tags=None):
-    hourly_charge("azure", AZ_SUB, "eastus", "Virtual Network",
-                  "IP Addresses/Standard IPv4 Static Public IP", pip_id, IPV4_HOURLY,
-                  unit="1 Hour", tags=tags, meter_sub_category="IP Addresses",
-                  meter_name="Standard IPv4 Static Public IP")
+    hourly_charge(
+        "azure",
+        AZ_SUB,
+        "eastus",
+        "Virtual Network",
+        "IP Addresses/Standard IPv4 Static Public IP",
+        pip_id,
+        IPV4_HOURLY,
+        unit="1 Hour",
+        tags=tags,
+        meter_sub_category="IP Addresses",
+        meter_name="Standard IPv4 Static Public IP",
+    )
 
 
 def build_azure() -> None:
@@ -484,74 +766,120 @@ def build_azure() -> None:
     ]:
         disk_id = az_id("RG-DATA", f"{compute}/disks", name)
         azure_resource(
-            resource_id=disk_id, resource_type="azure_disk", region="eastus", name=name,
-            state="Unattached", size_gb=size, created_at="2025-08-01T10:00:00Z",
-            attributes={"sku": sku, "resource_group": "RG-DATA"}, tags={"team": "data"},
+            resource_id=disk_id,
+            resource_type="azure_disk",
+            region="eastus",
+            name=name,
+            state="Unattached",
+            size_gb=size,
+            created_at="2025-08-01T10:00:00Z",
+            attributes={"sku": sku, "resource_group": "RG-DATA"},
+            tags={"team": "data"},
         )
         az_disk_charge(disk_id, sku, size, tier, {"team": "data"})
         expected.append(
-            Expected("AZ-DISK-UNATTACHED", "azure", disk_id, "azure_disk", "eastus",
-                     [disk_id.lower()])
+            Expected(
+                "AZ-DISK-UNATTACHED", "azure", disk_id, "azure_disk", "eastus", [disk_id.lower()]
+            )
         )
 
     pip_id = az_id("RG-NET", f"{network}/publicIPAddresses", "pip-old-gateway")
     azure_resource(
-        resource_id=pip_id, resource_type="azure_public_ip", region="eastus",
-        name="pip-old-gateway", state="unassociated", created_at="2025-04-04T10:00:00Z",
-        attributes={"ip_configuration_id": None, "sku": "Standard"}, tags={"team": "network"},
+        resource_id=pip_id,
+        resource_type="azure_public_ip",
+        region="eastus",
+        name="pip-old-gateway",
+        state="unassociated",
+        created_at="2025-04-04T10:00:00Z",
+        attributes={"ip_configuration_id": None, "sku": "Standard"},
+        tags={"team": "network"},
     )
     az_pip_charge(pip_id, {"team": "network"})
     expected.append(
-        Expected("AZ-PIP-UNASSOCIATED", "azure", pip_id, "azure_public_ip", "eastus",
-                 [pip_id.lower()])
+        Expected(
+            "AZ-PIP-UNASSOCIATED", "azure", pip_id, "azure_public_ip", "eastus", [pip_id.lower()]
+        )
     )
 
     vm_id = az_id("RG-BATCH", f"{compute}/virtualMachines", "vm-batch-01")
     azure_resource(
-        resource_id=vm_id, resource_type="azure_vm", region="eastus", name="vm-batch-01",
-        state="stopped", created_at="2025-02-02T10:00:00Z",
+        resource_id=vm_id,
+        resource_type="azure_vm",
+        region="eastus",
+        name="vm-batch-01",
+        state="stopped",
+        created_at="2025-02-02T10:00:00Z",
         attributes={"vm_size": "Standard_D2s_v5", "resource_group": "RG-BATCH"},
         tags={"team": "batch"},
     )
     az_vm_charge(vm_id, "Standard_D2s_v5", {"team": "batch"})
     expected.append(
-        Expected("AZ-VM-STOPPED-NOT-DEALLOCATED", "azure", vm_id, "azure_vm", "eastus",
-                 [vm_id.lower()])
+        Expected(
+            "AZ-VM-STOPPED-NOT-DEALLOCATED", "azure", vm_id, "azure_vm", "eastus", [vm_id.lower()]
+        )
     )
 
     snap_id = az_id("RG-DATA", f"{compute}/snapshots", "snap-disk-archive-2026")
     azure_resource(
-        resource_id=snap_id, resource_type="azure_snapshot", region="eastus",
-        name="snap-disk-archive-2026", state="Succeeded", size_gb=64,
+        resource_id=snap_id,
+        resource_type="azure_snapshot",
+        region="eastus",
+        name="snap-disk-archive-2026",
+        state="Succeeded",
+        size_gb=64,
         created_at=days_before_now(150),
         attributes={"source_disk_id": az_id("RG-DATA", f"{compute}/disks", "deleted-disk")},
         tags={"team": "data"},
     )
     charges.append(
-        Charge("azure", AZ_SUB, "eastus", "Storage", "Snapshots/LRS Snapshot", snap_id,
-               q6(Decimal(64) / DAYS), "1 GB/Month", q6(SNAPSHOT_GB_MONTH * 64 / DAYS),
-               {"team": "data"}, meter_sub_category="Snapshots", meter_name="LRS Snapshot")
+        Charge(
+            "azure",
+            AZ_SUB,
+            "eastus",
+            "Storage",
+            "Snapshots/LRS Snapshot",
+            snap_id,
+            q6(Decimal(64) / DAYS),
+            "1 GB/Month",
+            q6(SNAPSHOT_GB_MONTH * 64 / DAYS),
+            {"team": "data"},
+            meter_sub_category="Snapshots",
+            meter_name="LRS Snapshot",
+        )
     )
     expected.append(
-        Expected("AZ-SNAPSHOT-OLD", "azure", snap_id, "azure_snapshot", "eastus",
-                 [snap_id.lower()])
+        Expected("AZ-SNAPSHOT-OLD", "azure", snap_id, "azure_snapshot", "eastus", [snap_id.lower()])
     )
 
     # ---- Decoys ------------------------------------------------------------------------
-    for name, size in [("vm-web-01", "Standard_B2s"), ("vm-web-02", "Standard_B2s"),
-                       ("vm-api-01", "Standard_D4s_v5")]:
+    for name, size in [
+        ("vm-web-01", "Standard_B2s"),
+        ("vm-web-02", "Standard_B2s"),
+        ("vm-api-01", "Standard_D4s_v5"),
+    ]:
         vm = az_id("RG-APP", f"{compute}/virtualMachines", name)
         disk = az_id("RG-APP", f"{compute}/disks", f"{name}-osdisk")
         azure_resource(
-            resource_id=vm, resource_type="azure_vm", region="eastus", name=name,
-            state="running", created_at="2025-03-03T10:00:00Z",
-            attributes={"vm_size": size, "resource_group": "RG-APP"}, tags={"team": "app"},
+            resource_id=vm,
+            resource_type="azure_vm",
+            region="eastus",
+            name=name,
+            state="running",
+            created_at="2025-03-03T10:00:00Z",
+            attributes={"vm_size": size, "resource_group": "RG-APP"},
+            tags={"team": "app"},
         )
         azure_resource(
-            resource_id=disk, resource_type="azure_disk", region="eastus",
-            name=f"{name}-osdisk", state="Attached", attached_to=vm, size_gb=128,
+            resource_id=disk,
+            resource_type="azure_disk",
+            region="eastus",
+            name=f"{name}-osdisk",
+            state="Attached",
+            attached_to=vm,
+            size_gb=128,
             created_at="2025-03-03T10:00:00Z",
-            attributes={"sku": "Premium_LRS", "resource_group": "RG-APP"}, tags={"team": "app"},
+            attributes={"sku": "Premium_LRS", "resource_group": "RG-APP"},
+            tags={"team": "app"},
         )
         az_vm_charge(vm, size, {"team": "app"})
         az_disk_charge(disk, "Premium_LRS", 128, "P10", {"team": "app"})
@@ -560,8 +888,12 @@ def build_azure() -> None:
 
     pip_used = az_id("RG-APP", f"{network}/publicIPAddresses", "pip-web-lb")
     azure_resource(
-        resource_id=pip_used, resource_type="azure_public_ip", region="eastus", name="pip-web-lb",
-        state="associated", created_at="2025-03-03T10:00:00Z",
+        resource_id=pip_used,
+        resource_type="azure_public_ip",
+        region="eastus",
+        name="pip-web-lb",
+        state="associated",
+        created_at="2025-03-03T10:00:00Z",
         attributes={
             "ip_configuration_id": az_id(
                 "RG-APP", f"{network}/loadBalancers", "lb-web/frontendIPConfigurations/fe"
@@ -601,21 +933,46 @@ def csv_bytes(header: list[str], rows: list[list[str]]) -> bytes:
 
 def write_cur2() -> None:
     header = [
-        "identity_line_item_id", "bill_billing_period_start_date",
-        "line_item_usage_start_date", "line_item_usage_end_date", "line_item_usage_account_id",
-        "line_item_product_code", "line_item_usage_type", "line_item_operation",
-        "line_item_resource_id", "product_region_code", "line_item_usage_amount",
-        "pricing_unit", "line_item_unblended_cost", "line_item_currency_code",
-        "line_item_line_item_type", "resource_tags",
+        "identity_line_item_id",
+        "bill_billing_period_start_date",
+        "line_item_usage_start_date",
+        "line_item_usage_end_date",
+        "line_item_usage_account_id",
+        "line_item_product_code",
+        "line_item_usage_type",
+        "line_item_operation",
+        "line_item_resource_id",
+        "product_region_code",
+        "line_item_usage_amount",
+        "pricing_unit",
+        "line_item_unblended_cost",
+        "line_item_currency_code",
+        "line_item_line_item_type",
+        "resource_tags",
     ]
     rows = []
     for n, (c, start, end) in enumerate(aws_rows_sorted(), 1):
         tags = json.dumps({f"user_{k}": v for k, v in c.tags.items()}, separators=(",", ":"))
-        rows.append([
-            f"li-{n:06d}", "2026-11-01T00:00:00Z", iso(start), iso(end), c.account_id,
-            c.service, c.usage_type, "", c.resource_id or "", c.region, str(c.quantity), c.unit,
-            str(c.cost), "USD", c.charge_type, tags if c.tags else "",
-        ])
+        rows.append(
+            [
+                f"li-{n:06d}",
+                "2026-11-01T00:00:00Z",
+                iso(start),
+                iso(end),
+                c.account_id,
+                c.service,
+                c.usage_type,
+                "",
+                c.resource_id or "",
+                c.region,
+                str(c.quantity),
+                c.unit,
+                str(c.cost),
+                "USD",
+                c.charge_type,
+                tags if c.tags else "",
+            ]
+        )
     raw = csv_bytes(header, rows)
     buffer = io.BytesIO()
     with gzip.GzipFile(filename="", mode="wb", fileobj=buffer, mtime=0) as gz:
@@ -626,18 +983,40 @@ def write_cur2() -> None:
 def write_cur_legacy() -> None:
     tag_keys = sorted({k for c in charges if c.provider == "aws" for k in c.tags})
     header = [
-        "identity/LineItemId", "lineItem/UsageStartDate", "lineItem/UsageEndDate",
-        "lineItem/UsageAccountId", "lineItem/ProductCode", "lineItem/UsageType",
-        "lineItem/ResourceId", "product/region", "lineItem/UsageAmount", "pricing/unit",
-        "lineItem/UnblendedCost", "lineItem/CurrencyCode", "lineItem/LineItemType",
+        "identity/LineItemId",
+        "lineItem/UsageStartDate",
+        "lineItem/UsageEndDate",
+        "lineItem/UsageAccountId",
+        "lineItem/ProductCode",
+        "lineItem/UsageType",
+        "lineItem/ResourceId",
+        "product/region",
+        "lineItem/UsageAmount",
+        "pricing/unit",
+        "lineItem/UnblendedCost",
+        "lineItem/CurrencyCode",
+        "lineItem/LineItemType",
     ] + [f"resourceTags/user:{k}" for k in tag_keys]
     rows = []
     for n, (c, start, end) in enumerate(aws_rows_sorted(), 1):
-        rows.append([
-            f"legacy-{n:06d}", iso(start), iso(end), c.account_id, c.service, c.usage_type,
-            c.resource_id or "", c.region, str(c.quantity), c.unit, str(c.cost), "USD",
-            c.charge_type,
-        ] + [c.tags.get(k, "") for k in tag_keys])
+        rows.append(
+            [
+                f"legacy-{n:06d}",
+                iso(start),
+                iso(end),
+                c.account_id,
+                c.service,
+                c.usage_type,
+                c.resource_id or "",
+                c.region,
+                str(c.quantity),
+                c.unit,
+                str(c.cost),
+                "USD",
+                c.charge_type,
+            ]
+            + [c.tags.get(k, "") for k in tag_keys]
+        )
     (OUT / "aws_cur_legacy_2026-11.csv").write_bytes(csv_bytes(header, rows))
 
 
@@ -681,18 +1060,42 @@ def azure_rows_sorted():
 
 def write_azure_export() -> None:
     header = [
-        "SubscriptionId", "SubscriptionName", "Date", "MeterCategory", "MeterSubCategory",
-        "MeterName", "ResourceId", "ResourceLocation", "Quantity", "UnitOfMeasure",
-        "CostInBillingCurrency", "BillingCurrency", "ChargeType", "Tags",
+        "SubscriptionId",
+        "SubscriptionName",
+        "Date",
+        "MeterCategory",
+        "MeterSubCategory",
+        "MeterName",
+        "ResourceId",
+        "ResourceLocation",
+        "Quantity",
+        "UnitOfMeasure",
+        "CostInBillingCurrency",
+        "BillingCurrency",
+        "ChargeType",
+        "Tags",
     ]
     rows = []
     for c, start, _end in azure_rows_sorted():
         tags = ",".join(f'"{k}": "{v}"' for k, v in sorted(c.tags.items()))
-        rows.append([
-            c.account_id, "Sample Production", start.strftime("%m/%d/%Y"), c.service,
-            c.meter_sub_category, c.meter_name, c.resource_id, c.region, str(c.quantity),
-            c.unit, str(c.cost), "USD", c.charge_type, tags,
-        ])
+        rows.append(
+            [
+                c.account_id,
+                "Sample Production",
+                start.strftime("%m/%d/%Y"),
+                c.service,
+                c.meter_sub_category,
+                c.meter_name,
+                c.resource_id,
+                c.region,
+                str(c.quantity),
+                c.unit,
+                str(c.cost),
+                "USD",
+                c.charge_type,
+                tags,
+            ]
+        )
     (OUT / "azure_cost_export_2026-11.csv").write_bytes(csv_bytes(header, rows))
 
 
@@ -712,10 +1115,16 @@ def write_inventories() -> None:
         ("aws_inventory.json", "aws", AWS_ACCOUNT, aws_resources),
         ("azure_inventory.json", "azure", AZ_SUB, azure_resources),
     ]:
-        write_json(OUT / name, {
-            "schema_version": "1.0", "provider": provider, "account_id": account,
-            "collected_at": COLLECTED_AT, "resources": resources,
-        })
+        write_json(
+            OUT / name,
+            {
+                "schema_version": "1.0",
+                "provider": provider,
+                "account_id": account,
+                "collected_at": COLLECTED_AT,
+                "resources": resources,
+            },
+        )
 
 
 # --------------------------------------------------------------------------- expectations
@@ -764,7 +1173,8 @@ def write_expected() -> None:
         "`open`.",
         "",
         "<!-- expected-findings:start -->",
-        "| # | Rule | Provider | Resource ID | Region | Monthly cost (USD) | Cost source | Severity |",
+        "| # | Rule | Provider | Resource ID | Region | Monthly cost (USD) "
+        "| Cost source | Severity |",
         "|---|---|---|---|---|---|---|---|",
     ]
     total = Decimal(0)

@@ -18,14 +18,14 @@ test:
 	cd $(BACKEND) && uv run pytest
 	cd $(FRONTEND) && npm test
 
-## Ruff and ESLint
+## Ruff and oxlint
 lint:
-	cd $(BACKEND) && uv run ruff check . && uv run ruff format --check .
+	cd $(BACKEND) && uv run ruff check . ../scripts && uv run ruff format --check . ../scripts
 	cd $(FRONTEND) && npm run lint
 
 ## Formatters
 fmt:
-	cd $(BACKEND) && uv run ruff check --fix . && uv run ruff format .
+	cd $(BACKEND) && uv run ruff check --fix . ../scripts && uv run ruff format . ../scripts
 	cd $(FRONTEND) && npm run lint -- --fix
 
 ## Regenerate samples/
