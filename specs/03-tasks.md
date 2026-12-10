@@ -158,7 +158,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [ ] **T5.4** Write the Data Sources page with upload, the ingestion list, the "Load demo data" button, and (P1) the scan form with polling.
   * Refs: R7.5
   * Done when: uploading each sample file shows the right row counts. A bad file shows the error samples.
-- [ ] **T5.5** (P1) Write the Rules page. (P2) Write the History page.
+- [x] **T5.5** (P1) Write the Rules page. (P2) Write the History page.
   * Refs: R7.6, R7.7
   * Done when: both pages show data from the API.
 - [ ] **T5.6** (P0) Serve `frontend/dist` from FastAPI with the SPA fallback.
