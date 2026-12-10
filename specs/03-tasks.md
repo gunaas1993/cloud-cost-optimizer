@@ -57,7 +57,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T1.2** Write `ingest/keys.py` (resource key normalization) with unit tests for every row of the table in D7.3.
   * Refs: R1.4, D7.3
   * Done when: tests pass.
-- [ ] **T1.3** Write `scripts/generate_samples.py`. Generate all sample files and `samples/EXPECTED_FINDINGS.md`. Commit the files.
+- [x] **T1.3** Write `scripts/generate_samples.py`. Generate all sample files and `samples/EXPECTED_FINDINGS.md`. Commit the files.
   * Refs: R8.1, R8.2, D16
   * Done when: running the script twice produces identical files (compare checksums).
 - [ ] **T1.4** Write failing tests first, then format detection and the four billing parsers (CSV, JSON, gzip) with row validation, charge type mapping, currency check, and error samples. Check the column names in D7.1 against current AWS and Azure documentation. Update D7.1 if they differ.

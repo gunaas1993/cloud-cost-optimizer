@@ -1,0 +1,638 @@
+{
+  "schema_version": "1.0",
+  "provider": "aws",
+  "account_id": "111111111111",
+  "collected_at": "2026-12-11T08:00:00Z",
+  "resources": [
+    {
+      "resource_id": "vol-0a1b2c3d4e5f60718",
+      "resource_type": "ebs_volume",
+      "region": "us-east-1",
+      "name": "old-build-cache",
+      "state": "available",
+      "attached_to": null,
+      "size_gb": 100,
+      "created_at": "2026-03-02T10:00:00Z",
+      "attributes": {
+        "volume_type": "gp3",
+        "iops": 3000
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "old-build-cache",
+        "team": "ci"
+      }
+    },
+    {
+      "resource_id": "vol-0d4e5f60718293a4b",
+      "resource_type": "ebs_volume",
+      "region": "eu-west-1",
+      "name": "legacy-db-data",
+      "state": "available",
+      "attached_to": null,
+      "size_gb": 500,
+      "created_at": "2025-09-14T08:30:00Z",
+      "attributes": {
+        "volume_type": "gp2",
+        "iops": 1500
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "legacy-db-data",
+        "team": "data"
+      }
+    },
+    {
+      "resource_id": "vol-0e5f60718293a4b5c",
+      "resource_type": "ebs_volume",
+      "region": "us-east-1",
+      "name": "perf-test-scratch",
+      "state": "available",
+      "attached_to": null,
+      "size_gb": 50,
+      "created_at": "2026-12-05T14:00:00Z",
+      "attributes": {
+        "volume_type": "io1",
+        "iops": 2500
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "perf-test-scratch",
+        "team": "perf"
+      }
+    },
+    {
+      "resource_id": "eipalloc-0a11b22c33d44e55f",
+      "resource_type": "elastic_ip",
+      "region": "us-east-1",
+      "name": "old-vpn-endpoint",
+      "state": "unassociated",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-11-02T12:00:00Z",
+      "attributes": {
+        "allocation_id": "eipalloc-0a11b22c33d44e55f",
+        "public_ip": "3.208.15.40",
+        "association_id": null
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "old-vpn-endpoint"
+      }
+    },
+    {
+      "resource_id": "eipalloc-0b22c33d44e55f660",
+      "resource_type": "elastic_ip",
+      "region": "eu-west-1",
+      "name": "test-nat-ip",
+      "state": "unassociated",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2026-11-11T00:00:00Z",
+      "attributes": {
+        "allocation_id": "eipalloc-0b22c33d44e55f660",
+        "public_ip": "54.12.0.10",
+        "association_id": null
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "test-nat-ip"
+      }
+    },
+    {
+      "resource_id": "i-0f1e2d3c4b5a69788",
+      "resource_type": "ec2_instance",
+      "region": "us-east-1",
+      "name": "reporting-batch",
+      "state": "running",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-06-20T09:00:00Z",
+      "attributes": {
+        "instance_type": "m5.xlarge",
+        "attached_volume_ids": [],
+        "kept_volume_ids": []
+      },
+      "metrics": {
+        "cpu_avg_pct": 1.2,
+        "cpu_max_pct": 6.0,
+        "network_bytes_per_day": 1500000,
+        "metric_days": 14
+      },
+      "tags": {
+        "Name": "reporting-batch",
+        "team": "analytics"
+      }
+    },
+    {
+      "resource_id": "i-0a9b8c7d6e5f40312",
+      "resource_type": "ec2_instance",
+      "region": "us-east-1",
+      "name": "old-jenkins",
+      "state": "stopped",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2024-02-11T10:00:00Z",
+      "attributes": {
+        "instance_type": "t3.large",
+        "stopped_since": "2026-10-27T09:00:00Z",
+        "attached_volume_ids": [
+          "vol-0c7d6e5f4a3b21908"
+        ],
+        "kept_volume_ids": []
+      },
+      "metrics": {
+        "metric_days": 0
+      },
+      "tags": {
+        "Name": "old-jenkins",
+        "team": "ci"
+      }
+    },
+    {
+      "resource_id": "vol-0c7d6e5f4a3b21908",
+      "resource_type": "ebs_volume",
+      "region": "us-east-1",
+      "name": "old-jenkins-root",
+      "state": "in-use",
+      "attached_to": "i-0a9b8c7d6e5f40312",
+      "size_gb": 200,
+      "created_at": "2024-02-11T10:00:00Z",
+      "attributes": {
+        "volume_type": "gp3",
+        "iops": 3000
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "old-jenkins-root"
+      }
+    },
+    {
+      "resource_id": "snap-0a1a2b3c4d5e6f701",
+      "resource_type": "ebs_snapshot",
+      "region": "us-east-1",
+      "name": "backup-701",
+      "state": "completed",
+      "attached_to": null,
+      "size_gb": 100,
+      "created_at": "2026-06-01T03:00:00Z",
+      "attributes": {
+        "source_volume_id": "vol-0deadb3c4d5e6f701",
+        "used_by_ami_ids": []
+      },
+      "metrics": {},
+      "tags": {}
+    },
+    {
+      "resource_id": "snap-0b1a2b3c4d5e6f702",
+      "resource_type": "ebs_snapshot",
+      "region": "us-east-1",
+      "name": "backup-702",
+      "state": "completed",
+      "attached_to": null,
+      "size_gb": 50,
+      "created_at": "2026-05-15T03:00:00Z",
+      "attributes": {
+        "source_volume_id": "vol-0deadb3c4d5e6f702",
+        "used_by_ami_ids": []
+      },
+      "metrics": {},
+      "tags": {}
+    },
+    {
+      "resource_id": "snap-0c1a2b3c4d5e6f703",
+      "resource_type": "ebs_snapshot",
+      "region": "eu-west-1",
+      "name": "backup-703",
+      "state": "completed",
+      "attached_to": null,
+      "size_gb": 200,
+      "created_at": "2026-03-10T03:00:00Z",
+      "attributes": {
+        "source_volume_id": "vol-0deadb3c4d5e6f703",
+        "used_by_ami_ids": []
+      },
+      "metrics": {},
+      "tags": {}
+    },
+    {
+      "resource_id": "snap-0d1a2b3c4d5e6f704",
+      "resource_type": "ebs_snapshot",
+      "region": "us-east-1",
+      "name": "backup-704",
+      "state": "completed",
+      "attached_to": null,
+      "size_gb": 20,
+      "created_at": "2026-08-01T03:00:00Z",
+      "attributes": {
+        "source_volume_id": "vol-0deadb3c4d5e6f704",
+        "used_by_ami_ids": []
+      },
+      "metrics": {},
+      "tags": {}
+    },
+    {
+      "resource_id": "arn:aws:elasticloadbalancing:us-east-1:111111111111:loadbalancer/app/staging-web/50dc6c495c0c9188",
+      "resource_type": "load_balancer",
+      "region": "us-east-1",
+      "name": "staging-web",
+      "state": "active",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-10-01T12:00:00Z",
+      "attributes": {
+        "type": "application",
+        "healthy_target_count": 0,
+        "arn": "arn:aws:elasticloadbalancing:us-east-1:111111111111:loadbalancer/app/staging-web/50dc6c495c0c9188"
+      },
+      "metrics": {},
+      "tags": {
+        "env": "staging"
+      }
+    },
+    {
+      "resource_id": "i-0c3d4e5f607182930",
+      "resource_type": "ec2_instance",
+      "region": "us-east-1",
+      "name": "api-server",
+      "state": "running",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "instance_type": "m5.large",
+        "attached_volume_ids": [
+          "vol-0b2c3d4e5f6071829"
+        ],
+        "kept_volume_ids": []
+      },
+      "metrics": {
+        "cpu_avg_pct": 62.1,
+        "cpu_max_pct": 94.4,
+        "network_bytes_per_day": 5749827836,
+        "metric_days": 14
+      },
+      "tags": {
+        "Name": "api-server",
+        "team": "platform"
+      }
+    },
+    {
+      "resource_id": "vol-0b2c3d4e5f6071829",
+      "resource_type": "ebs_volume",
+      "region": "us-east-1",
+      "name": "api-server-data",
+      "state": "in-use",
+      "attached_to": "i-0c3d4e5f607182930",
+      "size_gb": 50,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "volume_type": "gp3",
+        "iops": 3000
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "api-server-data"
+      }
+    },
+    {
+      "resource_id": "i-030877432d1026706d",
+      "resource_type": "ec2_instance",
+      "region": "us-east-1",
+      "name": "web-1",
+      "state": "running",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "instance_type": "t3.medium",
+        "attached_volume_ids": [
+          "vol-0826a6fce48478dcb7",
+          "vol-04f21345d2cce8038a"
+        ],
+        "kept_volume_ids": []
+      },
+      "metrics": {
+        "cpu_avg_pct": 25.6,
+        "cpu_max_pct": 85.9,
+        "network_bytes_per_day": 2048728483,
+        "metric_days": 14
+      },
+      "tags": {
+        "Name": "web-1",
+        "team": "platform"
+      }
+    },
+    {
+      "resource_id": "vol-0826a6fce48478dcb7",
+      "resource_type": "ebs_volume",
+      "region": "us-east-1",
+      "name": "web-1-data",
+      "state": "in-use",
+      "attached_to": "i-030877432d1026706d",
+      "size_gb": 80,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "volume_type": "gp3",
+        "iops": 3000
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "web-1-data"
+      }
+    },
+    {
+      "resource_id": "vol-04f21345d2cce8038a",
+      "resource_type": "ebs_volume",
+      "region": "us-east-1",
+      "name": "web-1-data",
+      "state": "in-use",
+      "attached_to": "i-030877432d1026706d",
+      "size_gb": 80,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "volume_type": "gp3",
+        "iops": 3000
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "web-1-data"
+      }
+    },
+    {
+      "resource_id": "i-07e805da846a32c3bb",
+      "resource_type": "ec2_instance",
+      "region": "us-east-1",
+      "name": "worker-1",
+      "state": "running",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "instance_type": "c5.large",
+        "attached_volume_ids": [
+          "vol-0853964b50af03b971"
+        ],
+        "kept_volume_ids": []
+      },
+      "metrics": {
+        "cpu_avg_pct": 32.0,
+        "cpu_max_pct": 89.2,
+        "network_bytes_per_day": 438258951,
+        "metric_days": 14
+      },
+      "tags": {
+        "Name": "worker-1",
+        "team": "platform"
+      }
+    },
+    {
+      "resource_id": "vol-0853964b50af03b971",
+      "resource_type": "ebs_volume",
+      "region": "us-east-1",
+      "name": "worker-1-data",
+      "state": "in-use",
+      "attached_to": "i-07e805da846a32c3bb",
+      "size_gb": 80,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "volume_type": "gp3",
+        "iops": 3000
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "worker-1-data"
+      }
+    },
+    {
+      "resource_id": "i-081e3c29b62179273c",
+      "resource_type": "ec2_instance",
+      "region": "us-east-1",
+      "name": "cache-1",
+      "state": "running",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "instance_type": "r5.large",
+        "attached_volume_ids": [
+          "vol-0f244f58d669cbee37"
+        ],
+        "kept_volume_ids": []
+      },
+      "metrics": {
+        "cpu_avg_pct": 31.2,
+        "cpu_max_pct": 83.5,
+        "network_bytes_per_day": 9678269843,
+        "metric_days": 14
+      },
+      "tags": {
+        "Name": "cache-1",
+        "team": "platform"
+      }
+    },
+    {
+      "resource_id": "vol-0f244f58d669cbee37",
+      "resource_type": "ebs_volume",
+      "region": "us-east-1",
+      "name": "cache-1-data",
+      "state": "in-use",
+      "attached_to": "i-081e3c29b62179273c",
+      "size_gb": 20,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "volume_type": "gp3",
+        "iops": 3000
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "cache-1-data"
+      }
+    },
+    {
+      "resource_id": "i-08eb5bb682575ec87a",
+      "resource_type": "ec2_instance",
+      "region": "us-east-1",
+      "name": "bastion",
+      "state": "running",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "instance_type": "t3.small",
+        "attached_volume_ids": [
+          "vol-0021721a278f64f7fd"
+        ],
+        "kept_volume_ids": []
+      },
+      "metrics": {
+        "cpu_avg_pct": 29.5,
+        "cpu_max_pct": 77.4,
+        "network_bytes_per_day": 6246318035,
+        "metric_days": 14
+      },
+      "tags": {
+        "Name": "bastion",
+        "team": "platform"
+      }
+    },
+    {
+      "resource_id": "vol-0021721a278f64f7fd",
+      "resource_type": "ebs_volume",
+      "region": "us-east-1",
+      "name": "bastion-data",
+      "state": "in-use",
+      "attached_to": "i-08eb5bb682575ec87a",
+      "size_gb": 30,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "volume_type": "gp3",
+        "iops": 3000
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "bastion-data"
+      }
+    },
+    {
+      "resource_id": "eipalloc-0c33d44e55f660a71",
+      "resource_type": "elastic_ip",
+      "region": "us-east-1",
+      "name": "api-ip",
+      "state": "associated",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "allocation_id": "eipalloc-0c33d44e55f660a71",
+        "public_ip": "34.200.1.5",
+        "association_id": "eipassoc-0a1b2c3d4e5f60789"
+      },
+      "metrics": {},
+      "tags": {
+        "Name": "api-ip"
+      }
+    },
+    {
+      "resource_id": "snap-0de131ca3766e4d58e",
+      "resource_type": "ebs_snapshot",
+      "region": "us-east-1",
+      "name": "nightly-30d",
+      "state": "completed",
+      "attached_to": null,
+      "size_gb": 50,
+      "created_at": "2026-11-11T09:00:00Z",
+      "attributes": {
+        "source_volume_id": "vol-0b2c3d4e5f6071829",
+        "used_by_ami_ids": []
+      },
+      "metrics": {},
+      "tags": {}
+    },
+    {
+      "resource_id": "snap-072e310275dff6c15c",
+      "resource_type": "ebs_snapshot",
+      "region": "us-east-1",
+      "name": "nightly-10d",
+      "state": "completed",
+      "attached_to": null,
+      "size_gb": 50,
+      "created_at": "2026-12-01T09:00:00Z",
+      "attributes": {
+        "source_volume_id": "vol-0b2c3d4e5f6071829",
+        "used_by_ami_ids": []
+      },
+      "metrics": {},
+      "tags": {}
+    },
+    {
+      "resource_id": "snap-00c8e9df469611a11f",
+      "resource_type": "ebs_snapshot",
+      "region": "us-east-1",
+      "name": "nightly-60d",
+      "state": "completed",
+      "attached_to": null,
+      "size_gb": 50,
+      "created_at": "2026-10-12T09:00:00Z",
+      "attributes": {
+        "source_volume_id": "vol-0b2c3d4e5f6071829",
+        "used_by_ami_ids": []
+      },
+      "metrics": {},
+      "tags": {}
+    },
+    {
+      "resource_id": "ami-0123456789abcdef0",
+      "resource_type": "ami",
+      "region": "us-east-1",
+      "name": "golden-image-2025",
+      "state": "available",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-12-01T00:00:00Z",
+      "attributes": {
+        "snapshot_ids": [
+          "snap-05125227c3712da86a",
+          "snap-078c49ea20e32684b2"
+        ]
+      },
+      "metrics": {},
+      "tags": {}
+    },
+    {
+      "resource_id": "snap-05125227c3712da86a",
+      "resource_type": "ebs_snapshot",
+      "region": "us-east-1",
+      "name": "golden-image-2025",
+      "state": "completed",
+      "attached_to": null,
+      "size_gb": 30,
+      "created_at": "2025-12-01T00:00:00Z",
+      "attributes": {
+        "source_volume_id": "vol-0dead27c3712da86a",
+        "used_by_ami_ids": [
+          "ami-0123456789abcdef0"
+        ]
+      },
+      "metrics": {},
+      "tags": {}
+    },
+    {
+      "resource_id": "snap-078c49ea20e32684b2",
+      "resource_type": "ebs_snapshot",
+      "region": "us-east-1",
+      "name": "golden-image-2025",
+      "state": "completed",
+      "attached_to": null,
+      "size_gb": 30,
+      "created_at": "2025-12-01T00:00:00Z",
+      "attributes": {
+        "source_volume_id": "vol-0deadea20e32684b2",
+        "used_by_ami_ids": [
+          "ami-0123456789abcdef0"
+        ]
+      },
+      "metrics": {},
+      "tags": {}
+    },
+    {
+      "resource_id": "arn:aws:elasticloadbalancing:us-east-1:111111111111:loadbalancer/app/prod-web/7c1d2e3f4a5b6c7d",
+      "resource_type": "load_balancer",
+      "region": "us-east-1",
+      "name": "prod-web",
+      "state": "active",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-01-15T09:00:00Z",
+      "attributes": {
+        "type": "application",
+        "healthy_target_count": 2,
+        "arn": "arn:aws:elasticloadbalancing:us-east-1:111111111111:loadbalancer/app/prod-web/7c1d2e3f4a5b6c7d"
+      },
+      "metrics": {},
+      "tags": {
+        "env": "prod"
+      }
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "schema_version": "1.0",
+  "provider": "azure",
+  "account_id": "00000000-0000-0000-0000-000000000001",
+  "collected_at": "2026-12-11T08:00:00Z",
+  "resources": [
+    {
+      "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/disks/data-disk-old-01",
+      "resource_type": "azure_disk",
+      "region": "eastus",
+      "name": "data-disk-old-01",
+      "state": "Unattached",
+      "attached_to": null,
+      "size_gb": 128,
+      "created_at": "2025-08-01T10:00:00Z",
+      "attributes": {
+        "sku": "StandardSSD_LRS",
+        "resource_group": "RG-DATA"
+      },
+      "metrics": {},
+      "tags": {
+        "team": "data"
+      }
+    },
+    {
+      "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/disks/sql-backup-disk",
+      "resource_type": "azure_disk",
+      "region": "eastus",
+      "name": "sql-backup-disk",
+      "state": "Unattached",
+      "attached_to": null,
+      "size_gb": 256,
+      "created_at": "2025-08-01T10:00:00Z",
+      "attributes": {
+        "sku": "Premium_LRS",
+        "resource_group": "RG-DATA"
+      },
+      "metrics": {},
+      "tags": {
+        "team": "data"
+      }
+    },
+    {
+      "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-NET/providers/Microsoft.Network/publicIPAddresses/pip-old-gateway",
+      "resource_type": "azure_public_ip",
+      "region": "eastus",
+      "name": "pip-old-gateway",
+      "state": "unassociated",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-04-04T10:00:00Z",
+      "attributes": {
+        "ip_configuration_id": null,
+        "sku": "Standard"
+      },
+      "metrics": {},
+      "tags": {
+        "team": "network"
+      }
+    },
+    {
+      "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-BATCH/providers/Microsoft.Compute/virtualMachines/vm-batch-01",
+      "resource_type": "azure_vm",
+      "region": "eastus",
+      "name": "vm-batch-01",
+      "state": "stopped",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-02-02T10:00:00Z",
+      "attributes": {
+        "vm_size": "Standard_D2s_v5",
+        "resource_group": "RG-BATCH"
+      },
+      "metrics": {},
+      "tags": {
+        "team": "batch"
+      }
+    },
+    {
+      "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/snapshots/snap-disk-archive-2026",
+      "resource_type": "azure_snapshot",
+      "region": "eastus",
+      "name": "snap-disk-archive-2026",
+      "state": "Succeeded",
+      "attached_to": null,
+      "size_gb": 64,
+      "created_at": "2026-07-14T09:00:00Z",
+      "attributes": {
+        "source_disk_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/disks/deleted-disk"
+      },
+      "metrics": {},
+      "tags": {
+        "team": "data"
+      }
+    },
+    {
+      "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-APP/providers/Microsoft.Compute/virtualMachines/vm-web-01",
+      "resource_type": "azure_vm",
+      "region": "eastus",
+      "name": "vm-web-01",
+      "state": "running",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-03-03T10:00:00Z",
+      "attributes": {
+        "vm_size": "Standard_B2s",
+        "resource_group": "RG-APP"
+      },
+      "metrics": {},
+      "tags": {
+        "team": "app"
+      }
+    },
+    {
+      "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-APP/providers/Microsoft.Compute/disks/vm-web-01-osdisk",
+      "resource_type": "azure_disk",
+      "region": "eastus",
+      "name": "vm-web-01-osdisk",
+      "state": "Attached",
+      "attached_to": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-APP/providers/Microsoft.Compute/virtualMachines/vm-web-01",
+      "size_gb": 128,
+      "created_at": "2025-03-03T10:00:00Z",
+      "attributes": {
+        "sku": "Premium_LRS",
+        "resource_group": "RG-APP"
+      },
+      "metrics": {},
+      "tags": {
+        "team": "app"
+      }
+    },
+    {
+      "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-APP/providers/Microsoft.Compute/virtualMachines/vm-web-02",
+      "resource_type": "azure_vm",
+      "region": "eastus",
+      "name": "vm-web-02",
+      "state": "running",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-03-03T10:00:00Z",
+      "attributes": {
+        "vm_size": "Standard_B2s",
+        "resource_group": "RG-APP"
+      },
+      "metrics": {},
+      "tags": {
+        "team": "app"
+      }
+    },
+    {
+      "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-APP/providers/Microsoft.Compute/disks/vm-web-02-osdisk",
+      "resource_type": "azure_disk",
+      "region": "eastus",
+      "name": "vm-web-02-osdisk",
+      "state": "Attached",
+      "attached_to": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-APP/providers/Microsoft.Compute/virtualMachines/vm-web-02",
+      "size_gb": 128,
+      "created_at": "2025-03-03T10:00:00Z",
+      "attributes": {
+        "sku": "Premium_LRS",
+        "resource_group": "RG-APP"
+      },
+      "metrics": {},
+      "tags": {
+        "team": "app"
+      }
+    },
+    {
+      "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-APP/providers/Microsoft.Compute/virtualMachines/vm-api-01",
+      "resource_type": "azure_vm",
+      "region": "eastus",
+      "name": "vm-api-01",
+      "state": "running",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-03-03T10:00:00Z",
+      "attributes": {
+        "vm_size": "Standard_D4s_v5",
+        "resource_group": "RG-APP"
+      },
+      "metrics": {},
+      "tags": {
+        "team": "app"
+      }
+    },
+    {
+      "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-APP/providers/Microsoft.Compute/disks/vm-api-01-osdisk",
+      "resource_type": "azure_disk",
+      "region": "eastus",
+      "name": "vm-api-01-osdisk",
+      "state": "Attached",
+      "attached_to": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-APP/providers/Microsoft.Compute/virtualMachines/vm-api-01",
+      "size_gb": 128,
+      "created_at": "2025-03-03T10:00:00Z",
+      "attributes": {
+        "sku": "Premium_LRS",
+        "resource_group": "RG-APP"
+      },
+      "metrics": {},
+      "tags": {
+        "team": "app"
+      }
+    },
+    {
+      "resource_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-APP/providers/Microsoft.Network/publicIPAddresses/pip-web-lb",
+      "resource_type": "azure_public_ip",
+      "region": "eastus",
+      "name": "pip-web-lb",
+      "state": "associated",
+      "attached_to": null,
+      "size_gb": null,
+      "created_at": "2025-03-03T10:00:00Z",
+      "attributes": {
+        "ip_configuration_id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-APP/providers/Microsoft.Network/loadBalancers/lb-web/frontendIPConfigurations/fe",
+        "sku": "Standard"
+      },
+      "metrics": {},
+      "tags": {
+        "team": "app"
+      }
+    }
+  ]
+}
