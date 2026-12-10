@@ -1,28 +1,62 @@
+import os
 import shutil
+import uuid
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import NullPool
 
 from app.config import Settings
-from app.db import make_engine, make_sessionmaker, run_migrations
+from app.db import make_engine, make_sessionmaker, normalize_url, run_migrations
 from app.main import create_app
+
+# Set CCO_TEST_DATABASE_URL to a PostgreSQL server URL to run the suite on PostgreSQL (N5).
+# Each test then gets its own database, copied from one migrated template.
+PG_URL = os.environ.get("CCO_TEST_DATABASE_URL")
+PG_TEMPLATE = "cco_test_template"
+
+
+def pg_url(database: str) -> str:
+    return make_url(normalize_url(PG_URL)).set(database=database).render_as_string(False)
+
+
+def pg_admin(statement: str) -> None:
+    engine = create_engine(normalize_url(PG_URL), isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    with engine.connect() as connection:
+        connection.execute(text(statement))
+    engine.dispose()
 
 
 @pytest.fixture(scope="session")
-def migrated_template(tmp_path_factory) -> Path:
-    """Run the Alembic migrations once. Each test copies the resulting file."""
+def migrated_template(tmp_path_factory) -> Iterator[Path | str]:
+    """Run the Alembic migrations once. Each test copies the result."""
+    if PG_URL:
+        pg_admin(f"DROP DATABASE IF EXISTS {PG_TEMPLATE} WITH (FORCE)")
+        pg_admin(f"CREATE DATABASE {PG_TEMPLATE}")
+        run_migrations(pg_url(PG_TEMPLATE))
+        yield PG_TEMPLATE
+        pg_admin(f"DROP DATABASE IF EXISTS {PG_TEMPLATE} WITH (FORCE)")
+        return
     path = tmp_path_factory.mktemp("template") / "template.db"
     run_migrations(f"sqlite:///{path}")
-    return path
+    yield path
 
 
 @pytest.fixture
-def db_url(tmp_path, migrated_template) -> str:
+def db_url(tmp_path, migrated_template) -> Iterator[str]:
+    if PG_URL:
+        name = f"cco_test_{uuid.uuid4().hex[:12]}"
+        pg_admin(f"CREATE DATABASE {name} TEMPLATE {migrated_template}")
+        yield pg_url(name)
+        pg_admin(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
+        return
     path = tmp_path / "test.db"
     shutil.copy(migrated_template, path)
-    return f"sqlite:///{path}"
+    yield f"sqlite:///{path}"
 
 
 @pytest.fixture

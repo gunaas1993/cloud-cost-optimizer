@@ -2042,6 +2042,7 @@ Run the live demo before loading the sample data on the deployed instance, so th
 |---|---|---|
 | Unit | Each parser against each sample format, including malformed rows. Key normalization. Each rule with positive and negative cases. Pricing. Validators with the injection cases from section 9.2. Each template. | pytest |
 | API | Every endpoint: success, validation errors, 404, 409, 413, pagination, sorting, filters, lifecycle transitions across two analysis runs | pytest + TestClient on a temporary SQLite file |
+| PostgreSQL | The whole backend suite again, with `CCO_TEST_DATABASE_URL` pointing at a PostgreSQL 16 server. Each test gets its own database, copied from one migrated template. Text sort columns use `COLLATE "C"` on PostgreSQL, so both databases return the same order. | pytest + `postgres:16` service container in CI |
 | Golden | `POST /demo/seed` produces exactly the findings in `samples/EXPECTED_FINDINGS.md`, with the clock pinned to 2026-12-11T09:00:00Z | pytest |
 | Scanner | Create resources in moto, run the scanner, assert the inventory records | pytest + moto |
 | Script | Generated script passes `bash -n` (and `shellcheck` when installed). With a fake `aws` on `PATH`: a dry run calls nothing, a precheck mismatch skips the finding, and a failing backup stops the script before the action (section 18.7). | pytest + subprocess |

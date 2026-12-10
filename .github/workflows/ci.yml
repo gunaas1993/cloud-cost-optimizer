@@ -34,6 +34,37 @@ jobs:
       - name: Pytest with coverage
         run: uv run pytest --cov-report=xml
 
+  backend-postgres:
+    name: Backend tests on PostgreSQL 16
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres  # throwaway service container for tests
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      CCO_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Pytest on PostgreSQL
+        run: uv run pytest --no-cov
+
   frontend:
     name: Frontend (lint, type check, test, build)
     runs-on: ubuntu-latest

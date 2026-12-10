@@ -4,7 +4,7 @@ from collections.abc import Callable
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, String, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.errors import NotFound, Unprocessable
@@ -92,7 +92,11 @@ class FindingService:
                 code="invalid_sort",
             )
         column = SORT_COLUMNS[name]
-        order = column.desc() if sort.startswith("-") else column.asc()
+        if isinstance(column.type, String) and self.session.get_bind().dialect.name == "postgresql":
+            # Byte order, as SQLite sorts. The server locale would otherwise ignore punctuation.
+            column = column.collate("C")
+        # NULL sorts as the smallest value on both databases.
+        order = column.desc().nulls_last() if sort.startswith("-") else column.asc().nulls_first()
         tiebreak = Finding.id.desc() if sort.startswith("-") else Finding.id.asc()
         rows = self.session.scalars(
             stmt.order_by(order, tiebreak).offset((page - 1) * page_size).limit(page_size)

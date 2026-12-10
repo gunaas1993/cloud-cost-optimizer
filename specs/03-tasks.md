@@ -138,7 +138,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T4.5** (P0) Write `scripts/export_openapi.py` and `make gen-api`. Generate `docs/openapi.json` and `frontend/src/api/schema.d.ts`. Add the CI drift check.
   * Refs: R6.1, R7.9, D11.3
   * Done when: `make gen-api && git diff --exit-code` passes.
-- [ ] **T4.6** (P2) Add a CI job that runs the backend tests against a PostgreSQL 16 service container.
+- [x] **T4.6** (P2) Add a CI job that runs the backend tests against a PostgreSQL 16 service container.
   * Refs: N5
   * Done when: the job passes on GitHub.
 
