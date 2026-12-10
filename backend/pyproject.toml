@@ -7,6 +7,7 @@ license = "MIT"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "boto3>=1.44.23",
     "fastapi>=0.167.0",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
@@ -18,6 +19,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx2>=2.18.1",
+    "moto[cloudwatch,ec2,elbv2,sts]>=5.2.7",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",

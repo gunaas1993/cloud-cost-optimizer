@@ -171,7 +171,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 
 ## M6. Live AWS scanner (P1)
 
-- [ ] **T6.1** Write `scanners/aws.py`. Use paginators. Collect volumes, addresses, instances with CloudWatch metrics from `GetMetricData`, snapshots, own AMIs, load balancers with target health, and (P2) NAT gateways. Return records in the D6.3 shape.
+- [x] **T6.1** Write `scanners/aws.py`. Use paginators. Collect volumes, addresses, instances with CloudWatch metrics from `GetMetricData`, snapshots, own AMIs, load balancers with target health, and (P2) NAT gateways. Return records in the D6.3 shape.
   * Refs: R2.3, D6.3
   * Done when: moto tests create each resource type and the scanner returns the expected records.
 - [ ] **T6.2** Write the scan service and the endpoints `POST /scans/aws`, `GET /scans`, and `GET /scans/{id}`. Run the scan as a background task. Mark unseen resources as `gone`. Map credential and permission errors to clear messages. Start an analysis after a successful scan.
