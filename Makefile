@@ -34,10 +34,11 @@ samples:
 	$(UV_RUN) python scripts/generate_samples.py
 
 ## Export docs/openapi.json and regenerate frontend/src/api/schema.d.ts
+OPENAPI_TS := $(FRONTEND)/tools/openapi-typescript
 gen-api:
-	@test -f scripts/export_openapi.py || { echo "gen-api: arrives in task T4.5"; exit 1; }
 	$(UV_RUN) python scripts/export_openapi.py
-	cd $(FRONTEND) && npx openapi-typescript ../docs/openapi.json -o src/api/schema.d.ts
+	@test -d $(OPENAPI_TS)/node_modules || npm ci --prefix $(OPENAPI_TS) --no-audit --no-fund
+	$(OPENAPI_TS)/node_modules/.bin/openapi-typescript docs/openapi.json -o $(FRONTEND)/src/api/schema.d.ts
 
 ## Start the app and PostgreSQL with Docker Compose
 docker-up:

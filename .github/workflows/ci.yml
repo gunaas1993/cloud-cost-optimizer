@@ -57,3 +57,28 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+
+  contract:
+    name: API contract (OpenAPI and TypeScript types are current)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/tools/openapi-typescript/package-lock.json
+      - name: Install dependencies
+        run: |
+          uv sync --locked --project backend
+          npm ci --prefix frontend/tools/openapi-typescript --no-audit --no-fund
+      - name: Regenerate
+        run: make gen-api
+      - name: Fail if the committed files are out of date
+        run: |
+          git diff --exit-code -- docs/openapi.json frontend/src/api/schema.d.ts
+          test -z "$(git status --porcelain -- docs frontend/src/api)"

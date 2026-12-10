@@ -1,0 +1,9 @@
+{
+  "name": "cco-openapi-typescript",
+  "private": true,
+  "description": "Generates frontend/src/api/schema.d.ts. Kept apart because openapi-typescript needs the TypeScript 5 compiler API, and the dashboard uses TypeScript 7.",
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

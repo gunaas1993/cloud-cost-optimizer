@@ -1623,7 +1623,7 @@ A left sidebar holds links to Overview, Findings, Data Sources, Rules, and Histo
 ### 11.3 Contract workflow
 
 1. `make gen-api` runs `scripts/export_openapi.py`, which writes `docs/openapi.json` from the FastAPI app without starting a server.
-2. It then runs `npx openapi-typescript docs/openapi.json -o frontend/src/api/schema.d.ts`.
+2. It then runs `openapi-typescript docs/openapi.json -o frontend/src/api/schema.d.ts`. The generator lives in its own package, `frontend/tools/openapi-typescript`, with a lockfile that pins `openapi-typescript` 7.13.0 and TypeScript 5.9. It needs the TypeScript 5 compiler API, which TypeScript 7 (used by the dashboard) does not ship.
 3. CI runs `make gen-api` and fails if `git diff --exit-code` shows a change.
 
 ### 11.4 Serving
