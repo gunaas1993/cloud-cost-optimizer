@@ -7,6 +7,8 @@ export interface Column<T> {
   /** The API's sort key for this column. Columns without one are not sortable. */
   sortKey?: string
   align?: 'left' | 'right'
+  /** Let long text wrap. Cells stay on one line by default. */
+  wrap?: boolean
 }
 
 interface Selection {
@@ -120,7 +122,10 @@ export function DataTable<T>({
                   </td>
                 )}
                 {columns.map((column) => (
-                  <td key={column.header} className={`px-3 py-2 ${column.align === 'right' ? 'text-right tabular-nums' : ''}`}>
+                  <td
+                    key={column.header}
+                    className={`px-3 py-2 ${column.wrap ? '' : 'whitespace-nowrap'} ${column.align === 'right' ? 'text-right tabular-nums' : ''}`}
+                  >
                     {column.render(row)}
                   </td>
                 ))}

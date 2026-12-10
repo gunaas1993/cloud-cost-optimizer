@@ -15,7 +15,7 @@ export function WasteDonutChart({ items }: { items: BreakdownItem[] }) {
           ))}
         </Pie>
         <Tooltip formatter={(value) => formatMoney(Number(value))} />
-        <Legend />
+        <Legend wrapperStyle={{ fontSize: 12 }} />
       </PieChart>
     </ResponsiveContainer>
   )

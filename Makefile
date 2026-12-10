@@ -4,7 +4,12 @@ BACKEND := backend
 FRONTEND := frontend
 UV_RUN := uv run --project $(BACKEND)
 
-.PHONY: dev test lint fmt samples gen-api docker-up smoke
+.PHONY: install dev test lint fmt samples gen-api docker-up smoke
+
+## Install backend and dashboard dependencies
+install:
+	cd $(BACKEND) && uv sync
+	cd $(FRONTEND) && npm ci
 
 ## Run the API on port 8000 and the dashboard on port 5173
 dev:

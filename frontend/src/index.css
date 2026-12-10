@@ -4,3 +4,7 @@
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light;
 }
+
+body {
+  background-color: var(--color-slate-50);
+}

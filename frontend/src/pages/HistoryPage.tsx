@@ -59,7 +59,7 @@ function RunChart({ runs }: { runs: AnalysisRun[] }) {
         <XAxis dataKey="run" tick={{ fontSize: 12 }} />
         <YAxis tickFormatter={(value: number) => formatMoney(value)} tick={{ fontSize: 12 }} width={80} />
         <Tooltip formatter={(value) => formatMoney(Number(value))} />
-        <Legend />
+        <Legend wrapperStyle={{ fontSize: 12 }} />
         <Line type="monotone" dataKey="waste" name="Open monthly waste" stroke={SERIES_COLORS[1]} strokeWidth={2} />
         <Line type="monotone" dataKey="savings" name="Realized monthly savings" stroke={SERIES_COLORS[2]} strokeWidth={2} />
       </LineChart>

@@ -14,7 +14,7 @@ export function SpendTrendChart({ trend }: { trend: CostTrend }) {
         <XAxis dataKey="date" tickFormatter={formatShortDate} tick={{ fontSize: 12 }} />
         <YAxis tickFormatter={(value: number) => formatMoney(value)} tick={{ fontSize: 12 }} width={80} />
         <Tooltip formatter={(value) => formatMoney(Number(value))} labelFormatter={(label) => formatShortDate(String(label))} />
-        <Legend />
+        <Legend wrapperStyle={{ fontSize: 12 }} />
         {keys.map((key, index) => (
           <Line key={key} type="monotone" dataKey={key} stroke={seriesColor(index)} dot={false} strokeWidth={2} />
         ))}

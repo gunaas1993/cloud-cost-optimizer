@@ -164,7 +164,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T5.6** (P0) Serve `frontend/dist` from FastAPI with the SPA fallback.
   * Refs: D11.4
   * Done when: after `npm run build`, `http://localhost:8000/findings` loads the dashboard and `/api/v1/summary` still returns JSON.
-- [ ] **T5.7** (P1) Write `scripts/screenshots.py` (Playwright) to capture each page into `docs/screenshots/`.
+- [x] **T5.7** (P1) Write `scripts/screenshots.py` (Playwright) to capture each page into `docs/screenshots/`.
   * Done when: the 5 page images exist and show demo data.
 
 **Checkpoint M5 (MVP):** push. CI is green. Show the screenshots to the human. Write a short README quick start if one does not exist yet.

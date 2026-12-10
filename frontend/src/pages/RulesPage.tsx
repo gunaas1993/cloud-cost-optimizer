@@ -15,6 +15,7 @@ const COLUMNS: Column<Rule>[] = [
         <p className="mt-1 text-xs text-slate-600">{r.description}</p>
       </div>
     ),
+    wrap: true,
   },
   { header: 'Provider', render: (r) => r.provider },
   { header: 'Category', render: (r) => humanize(r.category) },

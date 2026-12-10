@@ -73,10 +73,12 @@ function StepList({ steps, pick }: StepListProps) {
                 {step.order}. {humanize(step.kind)}:
               </span>{' '}
               {step.description}
-              {step.expect !== undefined && step.expect !== null && (
-                <span className="text-slate-500"> Expected output: "{step.expect}".</span>
-              )}
             </p>
+            {step.expect !== undefined && step.expect !== null && (
+              <p className="mb-1 text-xs text-slate-500">
+                Must print: <code>{step.expect === '' ? '(nothing)' : step.expect}</code>
+              </p>
+            )}
             {code ? (
               <CodeBlock code={code} label={`step ${step.order}`} />
             ) : (
