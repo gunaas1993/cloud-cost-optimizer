@@ -2092,7 +2092,7 @@ Files written to `samples/`: `aws_cur2_2026-11.csv.gz`, `aws_cur_legacy_2026-11.
 | `CCO_MAX_UPLOAD_MB` | 50 | Upload limit |
 | `CCO_SCAN_REGIONS` | `eu-north-1` | Default regions for live scans |
 | `CCO_LOG_LEVEL` | `INFO` | Log level |
-| `CCO_STATIC_DIR` | `frontend/dist` | Built dashboard location |
+| `CCO_STATIC_DIR` | `<repository>/frontend/dist` | Built dashboard location. Without an `index.html` there, the app serves the API only. |
 | Rule thresholds | Section 8.3 | |
 
 ## 18. Worked example: one unattached volume, end to end

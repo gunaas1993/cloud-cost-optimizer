@@ -14,6 +14,10 @@ from app.config import Settings
 from app.db import make_engine, make_sessionmaker, normalize_url, run_migrations
 from app.main import create_app
 
+# Tests never serve a built dashboard, whether or not frontend/dist exists on this machine.
+# Tests of the dashboard route pass their own static_dir (tests/api/test_static.py).
+os.environ["CCO_STATIC_DIR"] = "/nonexistent/cco-dashboard"
+
 # Set CCO_TEST_DATABASE_URL to a PostgreSQL server URL to run the suite on PostgreSQL (N5).
 # Each test then gets its own database, copied from one migrated template.
 PG_URL = os.environ.get("CCO_TEST_DATABASE_URL")

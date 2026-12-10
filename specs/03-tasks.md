@@ -161,7 +161,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T5.5** (P1) Write the Rules page. (P2) Write the History page.
   * Refs: R7.6, R7.7
   * Done when: both pages show data from the API.
-- [ ] **T5.6** (P0) Serve `frontend/dist` from FastAPI with the SPA fallback.
+- [x] **T5.6** (P0) Serve `frontend/dist` from FastAPI with the SPA fallback.
   * Refs: D11.4
   * Done when: after `npm run build`, `http://localhost:8000/findings` loads the dashboard and `/api/v1/summary` still returns JSON.
 - [ ] **T5.7** (P1) Write `scripts/screenshots.py` (Playwright) to capture each page into `docs/screenshots/`.

@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     max_upload_mb: int = 50
     scan_regions: StrList = Field(default_factory=lambda: ["eu-north-1"])
     log_level: str = "INFO"
-    static_dir: str = "frontend/dist"
+    static_dir: str = str(Path(__file__).resolve().parents[2] / "frontend" / "dist")
     samples_dir: str = str(Path(__file__).resolve().parents[2] / "samples")
 
     # Rule thresholds (design section 8.3)

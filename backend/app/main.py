@@ -1,9 +1,10 @@
-"""App factory: middleware, routers, and (from task T5.6) the built dashboard."""
+"""App factory: middleware, routers, health checks, and the built dashboard."""
 
 import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,6 +20,7 @@ from app.errors import Unavailable, install_error_handlers
 from app.logging_config import configure_logging
 from app.middleware import RequestContextMiddleware
 from app.schemas import ErrorOut, ReadyOut
+from app.static import mount_dashboard
 
 API_PREFIX = "/api/v1"
 logger = logging.getLogger("cco.health")
@@ -84,6 +86,7 @@ def create_app(
         app.include_router(
             module.router, prefix=API_PREFIX, dependencies=[Depends(require_api_key)]
         )
+    mount_dashboard(app, Path(settings.static_dir))
     return app
 
 
