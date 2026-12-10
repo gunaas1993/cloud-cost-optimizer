@@ -1,5 +1,7 @@
 """Finding queries and status changes (design sections 8.2 and 12.6)."""
 
+from collections.abc import Callable
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import Select, func, or_, select
@@ -8,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.errors import NotFound, Unprocessable
 from app.models import Finding
 from app.remediation.generator import generate
+from app.remediation.script import render
 from app.rules.registry import get_rule
 from app.schemas import FindingOut, RemediationOut
 
@@ -117,3 +120,17 @@ class FindingService:
     def get_remediation(self, finding_id: int) -> RemediationOut:
         return generate(self.get(finding_id))
 
+    def plan(self, finding_ids: list[int], clock: Callable[[], datetime]) -> str:
+        wanted = list(dict.fromkeys(finding_ids))
+        found = {
+            f.id: f for f in self.session.scalars(select(Finding).where(Finding.id.in_(wanted)))
+        }
+        missing = [i for i in wanted if i not in found]
+        if missing:
+            raise Unprocessable(
+                "Some finding IDs do not exist.",
+                details={"unknown_ids": missing},
+                code="unknown_findings",
+            )
+        items = [(found[i], generate(found[i])) for i in wanted]
+        return render(items, clock())

@@ -115,7 +115,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T3.3** Write `GET /api/v1/findings/{id}/remediation`.
   * Refs: R5.1, D10
   * Done when: API tests cover a normal finding, a blocked finding, and 404.
-- [ ] **T3.4** (P1) Write the script builder and `POST /api/v1/remediation-plans`.
+- [x] **T3.4** (P1) Write the script builder and `POST /api/v1/remediation-plans`.
   * Refs: R5.7, D9.4, D18.7
   * Done when: the script for finding 42 matches D18.7, and the generated script passes `bash -n` (and `shellcheck` if installed). With a fake `aws` binary on `PATH`: `DRY_RUN=1` and `DRY_RUN=true` print the commands and run none; `DRY_RUN=0` runs them in order; a precheck mismatch skips the finding; a failing backup stops the script before the action.
 
