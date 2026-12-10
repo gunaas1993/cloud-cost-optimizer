@@ -174,7 +174,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T6.1** Write `scanners/aws.py`. Use paginators. Collect volumes, addresses, instances with CloudWatch metrics from `GetMetricData`, snapshots, own AMIs, load balancers with target health, and (P2) NAT gateways. Return records in the D6.3 shape.
   * Refs: R2.3, D6.3
   * Done when: moto tests create each resource type and the scanner returns the expected records.
-- [ ] **T6.2** Write the scan service and the endpoints `POST /scans/aws`, `GET /scans`, and `GET /scans/{id}`. Run the scan as a background task. Mark unseen resources as `gone`. Map credential and permission errors to clear messages. Start an analysis after a successful scan.
+- [x] **T6.2** Write the scan service and the endpoints `POST /scans/aws`, `GET /scans`, and `GET /scans/{id}`. Run the scan as a background task. Mark unseen resources as `gone`. Map credential and permission errors to clear messages. Start an analysis after a successful scan.
   * Refs: R2.2, R2.4, R2.5, R2.6, R3.4
   * Done when: tests cover success, no credentials, AccessDenied, and the `gone` marking.
 - [ ] **T6.3** Write `infra/terraform/policies/scanner-readonly.json` with the actions in D13. Add a test that fails if the policy contains any action that does not start with `Describe`, `Get`, or `List`.

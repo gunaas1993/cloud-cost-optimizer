@@ -193,3 +193,19 @@ class MetaOut(BaseModel):
 
 class ReadyOut(BaseModel):
     status: Literal["ready"]
+
+
+class ScanRequest(BaseModel):
+    regions: list[str] = Field(min_length=1, max_length=10, examples=[["eu-north-1"]])
+
+
+class ScanOut(ORMModel):
+    id: int
+    provider: str
+    account_id: str | None
+    regions: list[str]
+    status: Literal["queued", "running", "succeeded", "failed"]
+    resources_found: int
+    error: str | None
+    started_at: datetime | None
+    finished_at: datetime | None

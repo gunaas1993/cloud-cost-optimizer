@@ -14,6 +14,7 @@ from app.db import get_session
 from app.errors import Unauthorized
 from app.rules.context import RuleThresholds
 from app.services.analysis import AnalysisService
+from app.services.scans import ScanService
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
@@ -39,9 +40,21 @@ def get_analysis(request: Request) -> AnalysisService:
     )
 
 
+def get_scans(request: Request) -> ScanService:
+    settings: Settings = request.app.state.settings
+    return ScanService(
+        request.app.state.sessionmaker,
+        get_analysis(request),
+        request.app.state.clock,
+        lookback_days=settings.rule_ec2_idle_lookback_days,
+        collector=request.app.state.scan_collector,
+    )
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 ClockDep = Annotated[Callable[[], datetime], Depends(get_clock)]
 AnalysisDep = Annotated[AnalysisService, Depends(get_analysis)]
+ScanDep = Annotated[ScanService, Depends(get_scans)]
 
 
 class Paging:

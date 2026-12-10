@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import BinaryIO
 
-from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.orm import Session
 
 from app.errors import Conflict, NotFound, PayloadTooLarge, Unprocessable
@@ -17,8 +17,9 @@ from app.ingest.detect import SOURCE_TYPES, UnknownFormat, detect
 from app.ingest.inventory import InvalidInventory, parse_inventory
 from app.ingest.parsers import InvalidFile, RowError, Upload, open_upload, parse_rows
 from app.ingest.records import CostLineItem as LineRecord
-from app.models import AnalysisRun, CostLineItem, Ingestion, Resource
+from app.models import AnalysisRun, CostLineItem, Ingestion
 from app.services.analysis import AnalysisInProgress, AnalysisService
+from app.services.resources import mark_unseen_gone, upsert_resources
 
 logger = logging.getLogger("cco.ingestion")
 
@@ -261,46 +262,17 @@ class IngestionService:
         if total > 0 and not result.records:
             return
 
-        existing = {
-            r.resource_key: r
-            for r in self.session.scalars(
-                select(Resource).where(
-                    Resource.provider == result.provider,
-                    Resource.account_id == result.account_id,
-                )
-            )
-        }
-        seen: set[str] = set()
-        for record in result.records:
-            if record.resource_key in seen:
-                continue  # the first record wins when a file repeats a resource
-            seen.add(record.resource_key)
-            values = asdict(record)
-            row = existing.get(record.resource_key)
-            if row is None:
-                row = Resource(first_seen_at=now, **values)
-                self.session.add(row)
-            else:
-                for name, value in values.items():
-                    setattr(row, name, value)
-            row.source = "upload"
-            row.ingestion_id = ingestion.id
-            row.scan_id = None
-            row.last_seen_at = now
-            row.gone = False
         # The file is a full snapshot of its account (R2.5).
-        self.session.flush()
-        self.session.execute(
-            update(Resource)
-            .where(
-                Resource.provider == result.provider,
-                Resource.account_id == result.account_id,
-                Resource.source == "upload",
-                Resource.gone.is_(False),
-                Resource.resource_key.not_in(seen) if seen else Resource.id.is_not(None),
-            )
-            .values(gone=True)
+        seen = upsert_resources(
+            self.session,
+            result.provider,
+            result.account_id,
+            result.records,
+            source="upload",
+            now=now,
+            ingestion_id=ingestion.id,
         )
+        mark_unseen_gone(self.session, result.provider, result.account_id, seen, source="upload")
         if result.collected_at:
             ingestion.period_start = ingestion.period_end = result.collected_at
 

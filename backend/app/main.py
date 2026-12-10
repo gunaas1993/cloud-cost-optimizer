@@ -13,12 +13,13 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app import __version__
 from app.api.deps import require_api_key, system_clock
-from app.api.v1 import analyses, findings, ingestions, insights, meta, remediation
+from app.api.v1 import analyses, findings, ingestions, insights, meta, remediation, scans
 from app.config import Settings, get_settings
 from app.db import make_engine, make_sessionmaker, run_migrations
 from app.errors import Unavailable, install_error_handlers
 from app.logging_config import configure_logging
 from app.middleware import RequestContextMiddleware
+from app.scanners.aws import collect
 from app.schemas import ErrorOut, ReadyOut
 from app.static import mount_dashboard
 
@@ -51,6 +52,8 @@ def create_app(
     app.state.engine = make_engine(settings.database_url)
     app.state.sessionmaker = make_sessionmaker(app.state.engine)
     app.state.clock = clock
+    # Tests replace the collector with one backed by moto or a stub.
+    app.state.scan_collector = collect
     install_error_handlers(app)
     app.add_middleware(
         CORSMiddleware,
@@ -82,7 +85,7 @@ def create_app(
             raise Unavailable("The database is not reachable.") from error
         return ReadyOut(status="ready")
 
-    for module in (ingestions, analyses, findings, insights, remediation, meta):
+    for module in (ingestions, scans, analyses, findings, insights, remediation, meta):
         app.include_router(
             module.router, prefix=API_PREFIX, dependencies=[Depends(require_api_key)]
         )
