@@ -180,7 +180,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T6.3** Write `infra/terraform/policies/scanner-readonly.json` with the actions in D13. Add a test that fails if the policy contains any action that does not start with `Describe`, `Get`, or `List`.
   * Refs: R5.9, N2
   * Done when: the test passes.
-- [ ] **T6.4** Write `tests/test_worked_example.py`, which replays D18 against moto: create the volume, upload a CUR 2.0 fixture, scan, acknowledge, get the remediation and the script, delete the volume in moto, and scan again.
+- [x] **T6.4** Write `tests/test_worked_example.py`, which replays D18 against moto: create the volume, upload a CUR 2.0 fixture, scan, acknowledge, get the remediation and the script, delete the volume in moto, and scan again.
   * Refs: R3.7, R4.1, R5.1, R5.7, D6.4, D18
   * Done when: after replacing generated IDs and times, the `cost_line_item`, `resource`, and `finding` rows equal the JSON rows in D6.4; run 3 has one fewer open finding, 8.00 less waste, and 8.00 more realized savings than run 2; finding 42 moves from `open` to `acknowledged` to `resolved` with reason `remediated`, and realized savings equal its monthly cost.
 
