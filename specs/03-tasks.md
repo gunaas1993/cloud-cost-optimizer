@@ -63,7 +63,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T1.4** Write failing tests first, then format detection and the four billing parsers (CSV, JSON, gzip) with row validation, charge type mapping, currency check, and error samples. Check the column names in D7.1 against current AWS and Azure documentation. Update D7.1 if they differ.
   * Refs: R1.1 to R1.5, R1.9, R1.10, R1.11, D7.1, D7.2, D7.4
   * Done when: each sample file parses with the expected row count. A file with injected bad rows reports the right rejected count and reasons. An unknown header returns `unknown_format`.
-- [ ] **T1.5** Write the inventory JSON parser and document the format in `docs/inventory-format.md`.
+- [x] **T1.5** Write the inventory JSON parser and document the format in `docs/inventory-format.md`.
   * Refs: R2.1, D6.3
   * Done when: both sample inventories load. Missing required fields produce clear errors.
 - [ ] **T1.6** Write the ingestion service and the endpoints `POST`, `GET` (list and one), and `DELETE /api/v1/ingestions`. Include the size limit, the SHA-256 duplicate check (`force=true` replaces the earlier ingestion, D7.5), and batch inserts.
