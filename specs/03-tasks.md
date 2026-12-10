@@ -32,10 +32,10 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 
 ## M0. Bootstrap (P0)
 
-- [ ] **T0.1** Initialize git. Add `.gitignore` (Python, Node, `.env`, `*.db`, `.terraform/`, `*.tfstate*`, `frontend/dist/`), `.editorconfig`, MIT `LICENSE`, a stub `README.md`, and a `Makefile` with targets `dev`, `test`, `lint`, `fmt`, `samples`, `gen-api`, `docker-up`, `smoke`.
+- [x] **T0.1** Initialize git. Add `.gitignore` (Python, Node, `.env`, `*.db`, `.terraform/`, `*.tfstate*`, `frontend/dist/`), `.editorconfig`, MIT `LICENSE`, a stub `README.md`, and a `Makefile` with targets `dev`, `test`, `lint`, `fmt`, `samples`, `gen-api`, `docker-up`, `smoke`.
   * Refs: D4
   * Done when: `git status` is clean after the first commit.
-- [ ] **T0.2** Create the backend with `uv`: `pyproject.toml`, app factory in `app/main.py`, `app/config.py`, `GET /healthz`, JSON logging, ruff and pytest settings, and one passing test.
+- [x] **T0.2** Create the backend with `uv`: `pyproject.toml`, app factory in `app/main.py`, `app/config.py`, `GET /healthz`, JSON logging, ruff and pytest settings, and one passing test.
   * Refs: R6.4, D3, D5
   * Done when: `make test` and `make lint` pass, and `curl localhost:8000/healthz` returns `{"status":"ok"}`.
 - [ ] **T0.3** Create the frontend with Vite (React + TypeScript), Tailwind v4, React Router, TanStack Query, the sidebar layout with 5 empty pages, Vitest, and the `/api` dev proxy.

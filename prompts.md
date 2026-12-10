@@ -153,3 +153,9 @@ The build timer starts with the first prompt below.
 ```text
 please start with implementation in this session only - in the sequence you planned
 ```
+
+### 2 · 2026-12-10 23:09 +0100 · Elapsed 0h 2m
+
+```text
+has the clock started? the first prompt?
+```
