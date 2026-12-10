@@ -98,7 +98,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T2.8** Write the golden test. Load the samples, run analysis, and compare the findings and the total with `EXPECTED_FINDINGS.md`. If a P1 or P2 rule is cut, mark its expected rows as skipped in the test and in the file.
   * Refs: R8.2, D15, D16
   * Done when: the test passes and every decoy produces no finding.
-- [ ] **T2.9** Write the endpoints `/analyses`, `/findings` (filters, sort, paging), `GET /findings/{id}`, `PATCH /findings/{id}`, `/rules`, `/summary`, and (P1) `/costs/trend`.
+- [x] **T2.9** Write the endpoints `/analyses`, `/findings` (filters, sort, paging), `GET /findings/{id}`, `PATCH /findings/{id}`, `/rules`, `/summary`, and (P1) `/costs/trend`.
   * Refs: R3.5, R3.6, R3.9, R4.3, R4.4, R6.3, D10
   * Done when: API tests cover each filter, each sort key, paging limits, the PATCH validation (reason required for `suppressed`), and the summary totals against the golden data.
 

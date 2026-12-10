@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.deps import system_clock
-from app.api.v1 import ingestions
+from app.api.v1 import analyses, findings, ingestions, insights
 from app.config import Settings, get_settings
 from app.db import make_engine, make_sessionmaker, run_migrations
 from app.errors import install_error_handlers
@@ -54,7 +54,8 @@ def create_app(
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
-    app.include_router(ingestions.router, prefix=API_PREFIX)
+    for module in (ingestions, analyses, findings, insights):
+        app.include_router(module.router, prefix=API_PREFIX)
     return app
 
 

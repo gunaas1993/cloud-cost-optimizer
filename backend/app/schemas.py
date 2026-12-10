@@ -1,8 +1,8 @@
 """Pydantic request and response models (design section 10)."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
 
@@ -71,3 +71,86 @@ class ErrorBody(BaseModel):
 
 class ErrorOut(BaseModel):
     error: ErrorBody
+
+
+class EvidenceOut(BaseModel):
+    label: str
+    value: str
+
+
+class FindingOut(ORMModel):
+    id: int
+    fingerprint: str
+    rule_id: str
+    rule_title: str = ""
+    category: str
+    provider: str
+    account_id: str
+    region: str | None
+    resource_id: str
+    resource_type: str
+    resource_name: str | None
+    title: str
+    status: str
+    status_reason: str | None
+    severity: str
+    confidence: str
+    monthly_cost: Money
+    cost_source: str
+    evidence: list[EvidenceOut]
+    recommended_action: str
+    first_seen_at: datetime
+    last_seen_at: datetime
+    resolved_at: datetime | None
+
+
+class FindingPatch(BaseModel):
+    status: Literal["acknowledged", "suppressed", "open"]
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class RuleOut(BaseModel):
+    id: str
+    provider: str
+    resource_type: str
+    title: str
+    description: str
+    category: str
+    needs: str
+    confidence: str
+    recommended_action: str
+    thresholds: dict[str, Any]
+    enabled: bool
+    open_findings: int
+
+
+class BreakdownItem(BaseModel):
+    key: str
+    monthly_cost: Money
+    count: int
+
+
+class SummaryOut(BaseModel):
+    currency: str = "USD"
+    total_monthly_waste: Money
+    annual_waste: Money
+    open_findings: int
+    resolved_findings: int
+    realized_monthly_savings: Money
+    by_category: list[BreakdownItem]
+    by_provider: list[BreakdownItem]
+    by_region: list[BreakdownItem]
+    by_account: list[BreakdownItem]
+    top_findings: list[FindingOut]
+    last_analysis: AnalysisRunOut | None
+
+
+class TrendPoint(BaseModel):
+    date: date
+    key: str
+    cost: Money
+
+
+class CostTrendOut(BaseModel):
+    group_by: str
+    points: list[TrendPoint]
