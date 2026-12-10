@@ -119,7 +119,7 @@ aws_resources: list[dict] = []
 azure_resources: list[dict] = []
 expected: list[Expected] = []
 decoys: list[str] = []
-rng = random.Random(SEED)
+rng = random.Random(SEED)  # noqa: S311 - deterministic sample data, not crypto
 
 
 def rand_hex(n: int = 17) -> str:

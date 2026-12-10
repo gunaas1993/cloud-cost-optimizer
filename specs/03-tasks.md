@@ -44,7 +44,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T0.4** Add `.github/workflows/ci.yml` with two jobs. Backend: ruff and pytest with coverage. Frontend: lint, type check, test, and build.
   * Refs: N4
   * Done when: the workflow file passes `actionlint` if installed, or a careful review if not.
-- [ ] **T0.5** Create the public GitHub repository `cloud-cost-optimizer` with `gh repo create --public --source . --push`.
+- [x] **T0.5** Create the public GitHub repository `cloud-cost-optimizer` with `gh repo create --public --source . --push`.
   * Done when: CI runs on GitHub and passes.
 
 **Checkpoint M0:** push, and report the repository URL.
@@ -60,7 +60,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T1.3** Write `scripts/generate_samples.py`. Generate all sample files and `samples/EXPECTED_FINDINGS.md`. Commit the files.
   * Refs: R8.1, R8.2, D16
   * Done when: running the script twice produces identical files (compare checksums).
-- [ ] **T1.4** Write failing tests first, then format detection and the four billing parsers (CSV, JSON, gzip) with row validation, charge type mapping, currency check, and error samples. Check the column names in D7.1 against current AWS and Azure documentation. Update D7.1 if they differ.
+- [x] **T1.4** Write failing tests first, then format detection and the four billing parsers (CSV, JSON, gzip) with row validation, charge type mapping, currency check, and error samples. Check the column names in D7.1 against current AWS and Azure documentation. Update D7.1 if they differ.
   * Refs: R1.1 to R1.5, R1.9, R1.10, R1.11, D7.1, D7.2, D7.4
   * Done when: each sample file parses with the expected row count. A file with injected bad rows reports the right rejected count and reasons. An unknown header returns `unknown_format`.
 - [ ] **T1.5** Write the inventory JSON parser and document the format in `docs/inventory-format.md`.

@@ -873,6 +873,8 @@ The parser matches header names without regard to case. Each normalized field ha
 | `charge_type` | `lineItem/LineItemType` | `line_item_line_item_type` | `ChargeCategory` | `ChargeType` |
 | `tags` | `resourceTags/user:*` columns | `resource_tags` (JSON map) | `Tags` (JSON) | `Tags` (JSON or `"k": "v"` pairs) |
 
+Checked on 2026-12-10 (task T1.4) against the AWS CUR 2.0 data dictionary: the names above match. FOCUS 1.3 renames `ProviderName` to `ServiceProviderName`, so the parser accepts both. CUR also has `Fee` line items, which map to `other`.
+
 Charge type mapping: `Credit` becomes `credit`. `Refund` becomes `refund`. `Tax` becomes `tax`. `Usage`, `DiscountedUsage`, and `SavingsPlanCoveredUsage` become `usage`. Everything else becomes `other`. Only `usage` rows count toward waste cost (R1.9).
 
 Tag keys: the parser removes the `user:` prefix (legacy CUR `resourceTags/user:team`) and the `user_` prefix (CUR 2.0 `{"user_team": ...}`), so both give the key `team`.
