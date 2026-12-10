@@ -149,7 +149,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T5.1** Write the API client (`openapi-fetch` with the generated types), TanStack Query hooks, and the shared components: `KpiCard`, `DataTable`, `CodeBlock` (with copy), `StatusBadge`, `EmptyState`, `ErrorState`.
   * Refs: R7.8, R7.9, D11
   * Done when: the type check passes and component tests cover the copy button.
-- [ ] **T5.2** Write the Overview page.
+- [x] **T5.2** Write the Overview page.
   * Refs: R7.1, D11.2
   * Done when: with demo data loaded, the KPI values match `GET /summary`, and all charts render.
 - [ ] **T5.3** Write the Findings page with filters, sort, paging, the detail drawer, remediation tabs, status actions, and (P1) "Download script".
