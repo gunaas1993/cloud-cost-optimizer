@@ -1600,6 +1600,8 @@ Response models (fields):
 * `CostTrendOut`: `group_by`, `points` (list of `{date, key, cost}`).
 * `MetaOut`: `version`, `demo_mode`, `api_key_required`, `source_types` (the values `source_type` accepts on upload), `max_upload_mb`, `scan_regions` (regions the scan form offers). The dashboard reads it once at startup to show or hide "Load demo data" and to fill the upload and scan forms.
 
+When `CCO_API_KEY` is set, every `/api/v1` operation returns 401 without a matching `X-API-Key` header. The key is compared in constant time. `/healthz`, `/readyz`, `/docs`, and `/openapi.json` stay open, and the OpenAPI document lists the header as a security scheme so `/docs` can send it. The dashboard does not send a key, so key mode is for API-only use. The demo deployment relies on its security group instead (section 13).
+
 Money values are JSON strings with two decimal places (for example `"112.40"`), so no floating-point rounding reaches the client.
 
 ## 11. Dashboard

@@ -132,7 +132,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T4.3** (P0) Add `POST /api/v1/demo/seed`, `GET /readyz`, and `GET /api/v1/meta`.
   * Refs: R6.4, R8.3
   * Done when: tests cover demo mode on and off, and `readyz` with a working and a broken database.
-- [ ] **T4.4** (P2) Add the optional API key check.
+- [x] **T4.4** (P2) Add the optional API key check.
   * Refs: R6.5
   * Done when: tests cover the key set and missing, set and wrong, set and correct, and unset.
 - [ ] **T4.5** (P0) Write `scripts/export_openapi.py` and `make gen-api`. Generate `docs/openapi.json` and `frontend/src/api/schema.d.ts`. Add the CI drift check.

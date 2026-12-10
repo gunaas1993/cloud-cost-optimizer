@@ -35,6 +35,11 @@ class AppError(Exception):
             self.code = code
 
 
+class Unauthorized(AppError):
+    status_code = 401
+    code = "unauthorized"
+
+
 class NotFound(AppError):
     status_code = 404
     code = "not_found"

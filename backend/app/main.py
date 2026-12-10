@@ -5,13 +5,13 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import __version__
-from app.api.deps import system_clock
+from app.api.deps import require_api_key, system_clock
 from app.api.v1 import analyses, findings, ingestions, insights, meta, remediation
 from app.config import Settings, get_settings
 from app.db import make_engine, make_sessionmaker, run_migrations
@@ -81,7 +81,9 @@ def create_app(
         return ReadyOut(status="ready")
 
     for module in (ingestions, analyses, findings, insights, remediation, meta):
-        app.include_router(module.router, prefix=API_PREFIX)
+        app.include_router(
+            module.router, prefix=API_PREFIX, dependencies=[Depends(require_api_key)]
+        )
     return app
 
 
