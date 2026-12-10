@@ -26,12 +26,13 @@ const STATUS_TONES: Record<string, Tone> = {
   completed: 'green',
   completed_with_errors: 'amber',
   pending: 'blue',
+  queued: 'blue',
   succeeded: 'green',
   running: 'blue',
   failed: 'red',
 }
 
-/** A finding, ingestion, or run status. */
+/** A finding, ingestion, scan, or run status. */
 export function StatusBadge({ status }: { status: string }) {
   return <Badge tone={STATUS_TONES[status] ?? 'gray'}>{status}</Badge>
 }

@@ -5,8 +5,9 @@
  * query, because each of them can change the summary, the findings, and the history at once.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { api, unwrap } from './client'
-import type { FindingQuery } from './client'
+import type { FindingQuery, Scan } from './client'
 
 export type FindingFilters = FindingQuery
 
@@ -20,7 +21,12 @@ export const queryKeys = {
   ingestions: (page: number) => ['ingestions', page],
   rules: ['rules'],
   analyses: ['analyses'],
+  latestScan: ['scans', 'latest'],
+  scan: (id: number) => ['scans', id],
 } as const
+
+/** How often the dashboard asks for the status of a running scan (design section 2.4). */
+export const SCAN_POLL_MS = 2000
 
 export function useMeta() {
   return useQuery({
@@ -97,6 +103,48 @@ export function useIngestions(page = 1) {
     queryFn: async () =>
       unwrap(await api.GET('/api/v1/ingestions', { params: { query: { page } } })),
     placeholderData: keepPreviousData,
+  })
+}
+
+/** The most recent scan, so its status survives leaving and reopening the page. */
+export function useLatestScan() {
+  return useQuery({
+    queryKey: queryKeys.latestScan,
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/scans', { params: { query: { page_size: 1 } } })).items[0] ?? null,
+  })
+}
+
+export function isScanActive(scan: Scan | null | undefined): boolean {
+  return scan?.status === 'queued' || scan?.status === 'running'
+}
+
+/**
+ * One scan, polled every SCAN_POLL_MS while it is queued or running. When it finishes, every
+ * query refreshes, because the scan changed the inventory and the analysis changed the findings.
+ */
+export function useScan(id: number | null) {
+  const queryClient = useQueryClient()
+  const query = useQuery({
+    queryKey: queryKeys.scan(id ?? 0),
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/scans/{scan_id}', { params: { path: { scan_id: id! } } })),
+    enabled: id !== null,
+    refetchInterval: (current) => (isScanActive(current.state.data) ? SCAN_POLL_MS : false),
+  })
+  const active = isScanActive(query.data)
+  const wasActive = useRef(false)
+  useEffect(() => {
+    if (wasActive.current && !active) void queryClient.invalidateQueries()
+    wasActive.current = active
+  }, [active, queryClient])
+  return query
+}
+
+export function useStartScan() {
+  return useMutation({
+    mutationFn: async (regions: string[]) =>
+      unwrap(await api.POST('/api/v1/scans/aws', { body: { regions } })),
   })
 }
 

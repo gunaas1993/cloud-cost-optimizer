@@ -1,8 +1,8 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiError, mockApi } from '../test/api'
-import { ingestion, meta, page, run } from '../test/fixtures'
+import { ingestion, meta, page, run, scan } from '../test/fixtures'
 import { renderWithProviders } from '../test/render'
 import { DataSourcesPage } from './DataSourcesPage'
 
@@ -59,7 +59,7 @@ describe('DataSourcesPage', () => {
     })
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     renderWithProviders(<DataSourcesPage />)
-    expect(await screen.findByText('2026-11-01 to 2026-12-01')).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: '2026-11-01 to 2026-12-01' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: `Delete ${ingestion.filename}` }))
     await waitFor(() => expect(api.callsTo('DELETE', '/api/v1/ingestions/7')).toHaveLength(1))
   })
@@ -77,5 +77,73 @@ describe('DataSourcesPage', () => {
     renderWithProviders(<DataSourcesPage />)
     await userEvent.click(await screen.findByRole('button', { name: 'Load demo data' }))
     await waitFor(() => expect(api.callsTo('POST', '/api/v1/demo/seed')).toHaveLength(1))
+  })
+
+  describe('AWS scan', () => {
+    afterEach(() => vi.useRealTimers())
+
+    it('starts a scan, polls every 2 seconds until it succeeds, then refreshes the page', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const statuses = ['running', 'running', 'succeeded'] as const
+      let polls = 0
+      const api = mockApi({
+        'GET /api/v1/meta': { ...meta, scan_regions: ['eu-north-1', 'us-east-1'] },
+        'GET /api/v1/ingestions': page([]),
+        'GET /api/v1/scans': page([]),
+        'POST /api/v1/scans/aws': { ...scan, status: 'queued', regions: ['eu-north-1'], finished_at: null },
+        'GET /api/v1/scans/5': () => ({ ...scan, status: statuses[Math.min(polls++, 2)] }),
+      })
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      renderWithProviders(<DataSourcesPage />)
+      await user.click(await screen.findByRole('checkbox', { name: 'us-east-1' }))
+      await user.click(screen.getByRole('button', { name: 'Start scan' }))
+
+      expect(await screen.findByText('running')).toBeInTheDocument()
+      expect(JSON.parse(api.callsTo('POST', '/api/v1/scans/aws')[0].body)).toEqual({ regions: ['eu-north-1'] })
+      expect(screen.getByRole('button', { name: 'Scanning...' })).toBeDisabled()
+      const ingestionLoads = api.callsTo('GET', '/api/v1/ingestions').length
+
+      await vi.advanceTimersByTimeAsync(4000)
+      expect(await screen.findByText(/Found 12 resources/)).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'View findings' })).toHaveAttribute('href', '/findings')
+      await waitFor(() => expect(api.callsTo('GET', '/api/v1/ingestions').length).toBeGreaterThan(ingestionLoads))
+      // The scan stops polling once it has finished.
+      const scanLoads = api.callsTo('GET', '/api/v1/scans/5').length
+      await vi.advanceTimersByTimeAsync(6000)
+      expect(api.callsTo('GET', '/api/v1/scans/5')).toHaveLength(scanLoads)
+    })
+
+    it('shows why the latest scan failed', async () => {
+      const failed = { ...scan, status: 'failed' as const, error: 'AccessDenied: ec2:DescribeVolumes in eu-north-1.' }
+      mockApi({
+        'GET /api/v1/meta': meta,
+        'GET /api/v1/ingestions': page([]),
+        'GET /api/v1/scans': page([failed]),
+        'GET /api/v1/scans/5': failed,
+      })
+      renderWithProviders(<DataSourcesPage />)
+      expect(await screen.findByText(failed.error)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Start scan' })).toBeEnabled()
+    })
+
+    it('shows a rejected request', async () => {
+      mockApi({
+        'GET /api/v1/meta': meta,
+        'GET /api/v1/ingestions': page([]),
+        'GET /api/v1/scans': page([]),
+        'POST /api/v1/scans/aws': apiError(422, 'region_not_allowed', 'These regions are not enabled for scanning: eu-north-1.'),
+      })
+      renderWithProviders(<DataSourcesPage />)
+      await screen.findByRole('checkbox', { name: 'eu-north-1' })
+      await userEvent.click(screen.getByRole('button', { name: 'Start scan' }))
+      expect(await screen.findByText('These regions are not enabled for scanning: eu-north-1.')).toBeInTheDocument()
+    })
+
+    it('needs at least one region', async () => {
+      mockApi({ 'GET /api/v1/meta': meta, 'GET /api/v1/ingestions': page([]), 'GET /api/v1/scans': page([]) })
+      renderWithProviders(<DataSourcesPage />)
+      await userEvent.click(await screen.findByRole('checkbox', { name: 'eu-north-1' }))
+      expect(screen.getByRole('button', { name: 'Start scan' })).toBeDisabled()
+    })
   })
 })

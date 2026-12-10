@@ -20,6 +20,7 @@ export type Meta = Schemas['MetaOut']
 export type Remediation = Schemas['RemediationOut']
 export type RemediationStep = Schemas['StepOut']
 export type Rule = Schemas['RuleOut']
+export type Scan = Schemas['ScanOut']
 export type Summary = Schemas['SummaryOut']
 export type Page<T> = { items: T[]; total: number; page: number; page_size: number }
 

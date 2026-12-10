@@ -1,5 +1,5 @@
 /** API responses for tests, shaped by the generated types so they stay in step with the backend. */
-import type { AnalysisRun, CostTrend, Finding, Ingestion, Meta, Page, Remediation, Rule, Summary } from '../api/client'
+import type { AnalysisRun, CostTrend, Finding, Ingestion, Meta, Page, Remediation, Rule, Scan, Summary } from '../api/client'
 
 export const meta: Meta = {
   version: '0.1.0',
@@ -8,6 +8,18 @@ export const meta: Meta = {
   source_types: ['aws_cur_legacy', 'aws_cur2', 'focus', 'azure_export', 'inventory'],
   max_upload_mb: 50,
   scan_regions: ['eu-north-1'],
+}
+
+export const scan: Scan = {
+  id: 5,
+  provider: 'aws',
+  account_id: '111111111111',
+  regions: ['eu-north-1'],
+  status: 'succeeded',
+  resources_found: 12,
+  error: null,
+  started_at: '2026-12-11T09:05:00Z',
+  finished_at: '2026-12-11T09:05:40Z',
 }
 
 export const run: AnalysisRun = {

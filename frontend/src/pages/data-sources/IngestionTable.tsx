@@ -7,7 +7,6 @@ import { Card } from '../../components/Card'
 import { DataTable, type Column } from '../../components/DataTable'
 import { Pagination } from '../../components/Pagination'
 import { ErrorState, Loading } from '../../components/States'
-import { errorMessage } from '../../lib/errors'
 import { formatDateTime } from '../../lib/format'
 
 /** Every upload, newest first, with a delete action that re-runs analysis (R1.8). */
@@ -23,13 +22,25 @@ export function IngestionTable() {
   }
 
   const columns: Column<Ingestion>[] = [
-    { header: 'File', render: (i) => <span className="font-medium">{i.filename}</span> },
+    { header: 'File', render: (i) => <span className="font-medium">{i.filename}</span>, wrap: true },
     { header: 'Format', render: (i) => i.source_type },
     { header: 'Provider', render: (i) => i.provider ?? '-' },
     { header: 'Status', render: (i) => <StatusBadge status={i.status} /> },
     { header: 'Rows', render: (i) => `${i.rows_ingested} / ${i.rows_total}`, align: 'right' },
     { header: 'Rejected', render: (i) => i.rows_rejected, align: 'right' },
-    { header: 'Period', render: (i) => (i.period_start ? `${i.period_start.slice(0, 10)} to ${i.period_end?.slice(0, 10)}` : '-') },
+    {
+      header: 'Period',
+      render: (i) =>
+        i.period_start ? (
+          <>
+            <span className="whitespace-nowrap">{i.period_start.slice(0, 10)}</span> to{' '}
+            <span className="whitespace-nowrap">{i.period_end?.slice(0, 10)}</span>
+          </>
+        ) : (
+          '-'
+        ),
+      wrap: true,
+    },
     { header: 'Uploaded', render: (i) => formatDateTime(i.created_at) },
     {
       header: 'Actions',
@@ -45,7 +56,7 @@ export function IngestionTable() {
     <Card title="Uploaded files">
       {remove.isError && <ErrorState error={remove.error} />}
       {ingestions.isPending && <Loading />}
-      {ingestions.isError && <p role="alert">{errorMessage(ingestions.error)}</p>}
+      {ingestions.isError && <ErrorState error={ingestions.error} />}
       {ingestions.data && (
         <>
           <DataTable

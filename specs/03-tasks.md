@@ -155,7 +155,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T5.3** Write the Findings page with filters, sort, paging, the detail drawer, remediation tabs, status actions, and (P1) "Download script".
   * Refs: R7.2, R7.3, R7.4
   * Done when: in the browser, a filter changes the results. Suppress asks for a reason and updates the row. Copy puts the command on the clipboard. The downloaded script matches the API output.
-- [ ] **T5.4** Write the Data Sources page with upload, the ingestion list, the "Load demo data" button, and (P1) the scan form with polling.
+- [x] **T5.4** Write the Data Sources page with upload, the ingestion list, the "Load demo data" button, and (P1) the scan form with polling.
   * Refs: R7.5
   * Done when: uploading each sample file shows the right row counts. A bad file shows the error samples.
 - [x] **T5.5** (P1) Write the Rules page. (P2) Write the History page.
