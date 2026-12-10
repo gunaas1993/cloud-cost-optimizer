@@ -1,21 +1,27 @@
 """App factory: middleware, routers, and (from task T5.6) the built dashboard."""
 
+import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
+from app import __version__
 from app.api.deps import system_clock
-from app.api.v1 import analyses, findings, ingestions, insights, remediation
+from app.api.v1 import analyses, findings, ingestions, insights, meta, remediation
 from app.config import Settings, get_settings
 from app.db import make_engine, make_sessionmaker, run_migrations
-from app.errors import install_error_handlers
+from app.errors import Unavailable, install_error_handlers
 from app.logging_config import configure_logging
 from app.middleware import RequestContextMiddleware
+from app.schemas import ErrorOut, ReadyOut
 
 API_PREFIX = "/api/v1"
+logger = logging.getLogger("cco.health")
 
 
 def create_app(
@@ -33,7 +39,7 @@ def create_app(
     app = FastAPI(
         lifespan=lifespan,
         title="Cloud Cost Optimizer API",
-        version="0.1.0",
+        version=__version__,
         description=(
             "Finds idle and orphaned cloud resources from billing exports, inventories, "
             "and read-only scans, prices them, and generates remediation commands."
@@ -58,7 +64,23 @@ def create_app(
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
-    for module in (ingestions, analyses, findings, insights, remediation):
+    @app.get(
+        "/readyz",
+        tags=["health"],
+        response_model=ReadyOut,
+        responses={503: {"model": ErrorOut}},
+        summary="Readiness check: the database answers a query",
+    )
+    def readyz(request: Request) -> ReadyOut:
+        try:
+            with request.app.state.engine.connect() as connection:
+                connection.execute(text("SELECT 1"))
+        except SQLAlchemyError as error:
+            logger.warning("Database check failed", extra={"error": type(error).__name__})
+            raise Unavailable("The database is not reachable.") from error
+        return ReadyOut(status="ready")
+
+    for module in (ingestions, analyses, findings, insights, remediation, meta):
         app.include_router(module.router, prefix=API_PREFIX)
     return app
 

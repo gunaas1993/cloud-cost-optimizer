@@ -129,7 +129,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T4.2** (P1) Add request ID middleware and request logging.
   * Refs: R6.6, N6
   * Done when: a test checks the `X-Request-ID` header.
-- [ ] **T4.3** (P0) Add `POST /api/v1/demo/seed`, `GET /readyz`, and `GET /api/v1/meta`.
+- [x] **T4.3** (P0) Add `POST /api/v1/demo/seed`, `GET /readyz`, and `GET /api/v1/meta`.
   * Refs: R6.4, R8.3
   * Done when: tests cover demo mode on and off, and `readyz` with a working and a broken database.
 - [ ] **T4.4** (P2) Add the optional API key check.

@@ -180,3 +180,16 @@ class RemediationOut(BaseModel):
 
 class PlanRequest(BaseModel):
     finding_ids: list[int] = Field(min_length=1, max_length=500)
+
+
+class MetaOut(BaseModel):
+    version: str
+    demo_mode: bool
+    api_key_required: bool
+    source_types: list[str]
+    max_upload_mb: int
+    scan_regions: list[str]
+
+
+class ReadyOut(BaseModel):
+    status: Literal["ready"]

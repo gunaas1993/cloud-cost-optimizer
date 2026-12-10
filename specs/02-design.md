@@ -1569,8 +1569,8 @@ All paths are under `/api/v1` unless shown otherwise.
 | Method and path | Purpose | Success | Errors |
 |---|---|---|---|
 | `GET /healthz` | Liveness | 200 `{"status": "ok"}` | none |
-| `GET /readyz` | Database check | 200 | 503 |
-| `GET /meta` | Version, supported formats, demo mode flag | 200 | none |
+| `GET /readyz` | Database check (`SELECT 1`). Not under `/api/v1`. | 200 `{"status": "ready"}` | 503 |
+| `GET /meta` | Version, supported formats, demo mode flag | 200 `MetaOut` | none |
 | `POST /ingestions` | Multipart upload. Form fields: `file`, optional `source_type`, optional `force` (replaces an earlier upload of the same file). | 201 `IngestionOut` | 409, 413, 422 |
 | `GET /ingestions` | List, newest first | 200 page of `IngestionOut` | none |
 | `GET /ingestions/{id}` | One ingestion | 200 | 404 |
@@ -1598,6 +1598,7 @@ Response models (fields):
 * `AnalysisRunOut`: `id`, `trigger`, `ingestion_id`, `scan_id`, `status`, `error`, `findings_new`, `findings_resolved`, `findings_open`, `total_monthly_waste`, `realized_monthly_savings`, `started_at`, `finished_at`.
 * `RuleOut`: `id`, `provider`, `resource_type`, `title`, `description`, `category`, `needs`, `confidence`, `thresholds`, `enabled`, `open_findings`.
 * `CostTrendOut`: `group_by`, `points` (list of `{date, key, cost}`).
+* `MetaOut`: `version`, `demo_mode`, `api_key_required`, `source_types` (the values `source_type` accepts on upload), `max_upload_mb`, `scan_regions` (regions the scan form offers). The dashboard reads it once at startup to show or hide "Load demo data" and to fill the upload and scan forms.
 
 Money values are JSON strings with two decimal places (for example `"112.40"`), so no floating-point rounding reaches the client.
 
