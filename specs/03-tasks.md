@@ -51,7 +51,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 
 ## M1. Data layer and ingestion (P0)
 
-- [ ] **T1.1** Write SQLAlchemy models for all six tables and the first Alembic migration. Add the session dependency. Support SQLite and PostgreSQL URLs.
+- [x] **T1.1** Write SQLAlchemy models for all six tables and the first Alembic migration. Add the session dependency. Support SQLite and PostgreSQL URLs.
   * Refs: N3, D6.1
   * Done when: `alembic upgrade head` works on SQLite, and a test creates and reads each table.
 - [ ] **T1.2** Write `ingest/keys.py` (resource key normalization) with unit tests for every row of the table in D7.3.
