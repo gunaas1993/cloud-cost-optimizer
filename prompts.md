@@ -1,0 +1,155 @@
+# Prompt log
+
+Every prompt the human sent to Claude Code for this project, verbatim and in order.
+The `UserPromptSubmit` hook in `.claude/hooks/log_prompt.py` appends each build prompt.
+Strings that look like AWS credentials are replaced with `[REDACTED ...]`.
+
+<!-- Task T9.4 adds a summary here: prompt count, total elapsed time, and when the MVP was reached. -->
+
+## Session 0: planning
+
+Session 0 was the drafting table. It wrote the specs in `specs/` and no application code.
+These entries were copied from its transcript. The build timer had not started, so they have no elapsed time.
+Answers to Claude's multiple-choice questions are included because they were the human's input.
+The chat app's attachment metadata is replaced with the file name.
+
+### 0.1 · 2026-12-10 17:55 +0100
+
+```text
+The requirements are here - [attached file: 2026 New Hire Challenge.pdf] 
+
+prompt - 
+2. Pick one project
+- Cloud Cost Optimizer (FinOps), Security Guardrail Auditor (Compliance), or Observability & Event Watchdog (SRE)
+- It must be Python-based, API-first, and use a free database (e.g., SQLite or Postgres), with a dashboard
+
+3. Build it with AI only
+- You may not write or edit any code yourself. All code and bug fixes must come from your AI tool.
+- Use the same AI tool from start to finish (Claude Code, Copilot, Cursor, etc.)
+- Start with the exact prompt given in Phase 3 of the document
+
+
+4. Submit the following:
+- Your Tagle "Tag" summary
+- A link to a public GitHub repo with all the source code
+- prompts.md, the full log of every prompt you used
+- An AI-generated presentation deck (PPT or Markdown)
+- Confirmation that all cloud resources have been deleted and accounts closed
+
+Please note that you are responsible for any cloud costs, so delete all resources as soon as you submit.
+
+
+
+i'm parallely creating a free AWS acccount - i'll share those details -
+
+follow spec driven development - lets make a thorough plan and execute the plan later
+```
+
+### 0.2 · 2026-12-10 18:03 +0100 · Answers to Claude's questions
+
+```text
+Which of the three challenge projects should the plan target? (Everything else in the plan depends on this.)
+→ Cloud Cost Optimizer (Recommended)
+What should the dashboard be built with?
+→ React SPA (Vite)
+How should the new AWS account be used for hosting?
+→ One EC2 box via Terraform (Recommended)
+```
+
+### 0.3 · 2026-12-10 18:28 +0100
+
+```text
+Set up Agent Toolkit for AWS by following instructions:
+https://raw.githubusercontent.com/aws/agent-toolkit-for-aws/refs/heads/main/setup-instructions/setup.md
+
+Your AWS Region is: eu-north-1
+AWS experience: The new AWS experience
+```
+
+### 0.4 · 2026-12-10 18:31 +0100 · Answers to Claude's questions
+
+```text
+What profile name do you want to use for your AWS CLI credentials? (The spec's commands already use `cco`. There are no AWS profiles on this Mac yet, so nothing will be overwritten.)
+→ cco (Recommended)
+The AWS rules for the new AWS experience require asking this, and saving the answer now avoids the question during the timed build. How much guidance would you like from me on AWS work? Low (I only flag security risks), medium (I ask a couple of clarifying questions if something seems off), or high (I explain what I'm doing, suggest alternatives, and flag best practices).
+→ Medium (Recommended)
+```
+
+### 0.5 · 2026-12-10 18:39 +0100
+
+```text
+In the design, you should have added these sequence diagrams and uh, for every user journey, the, with the UI events, and the product task, and then finally later in the design, you should have 1st same user journeys, sequence diagram on how we are solving it. Um, Okay, the positive layout is okay. Architecture is okay. What is important is how the sequence flows from rest API to different modules and then finally writes 2 database. And then how rememendations generate through works. Rules and then works, cost retribution works and all that. You need to help picturize this clearly for readers to understand. Certainly writing is important for the agent to pick it up. But for readers to pick up the architecture, sequence diagram, use journeys, that's very important.
+```
+
+### 0.6 · 2026-12-10 19:26 +0100 · Built-in command
+
+```text
+/compact
+```
+
+### 0.7 · 2026-12-10 19:27 +0100
+
+```text
+It's nice that you do some get domestic rules, engine, and rules for evaluating where to land on the state machine and execute. Um Can you give an example in the design somewhere only for easy to a certain condition. How would you compose the findings and what revelation would you take? How would you compose the CLI commands and everything for it for just to get more confidence on somewhere in the example and point me to it? Um, I think restaurant looks okay from the design. Thank you for putting our very exhausted design. Healthing seems fine. I just want one double record of each table. I see the table structure and schema and everything. I need one sample record of each table so that I'm confident about the data you're persisting on entry and how you're composing the shift trip commands and seeing the commands that I'm interested a little bit. If you can fill out those gaps and show me the design, then I can finally review the plan and say, go ahead. And you can start execution.
+```
+
+### 0.8 · 2026-12-10 19:47 +0100
+
+```text
+you could have put each row records in json formati for readability
+```
+
+### 0.9 · 2026-12-10 19:54 +0100
+
+```text
+You've still not answered, how do you compose the remedy script commands so that it is accurately working for the renovation? How do you do that, that I won't understand?
+```
+
+### 0.10 · 2026-12-10 20:02 +0100 · Built-in command
+
+```text
+/compact
+```
+
+### 0.11 · 2026-12-10 20:03 +0100
+
+```text
+Okay, thanks for explaining, now I'm convinced the design is perfect. I hope there is no flower in the design. Can you spin off one more agent to take a look through the design and just reviewed from the lens of accuracy and correctness. There is no flaw in the business lodge, and there is no overcomplicated complication, unnecessarily, which could potentially be simplified and the current design is overcomplicating. Other than that, I don't want you to drastically make or break things move too much because I've reviewed most of it, it looks good. Just a small review from another pair of eyes from another agent to see if there is any functional business logic floor, or if there is any over engineering. And if you find no such risks, then we move to tasks and implementation.
+```
+
+### 0.12 · 2026-12-10 20:57 +0100
+
+```text
+Leave out the option ones and you can take care of must fix and should fix ones. Without adding too much complexity. You got to take care of them in a subdified way. Please do that. And tell me once you are done so that we can move to task list and implementation.
+```
+
+### 0.13 · 2026-12-10 22:13 +0100
+
+```text
+plan approved
+```
+
+### 0.14 · 2026-12-10 23:04 +0100 · Built-in command
+
+```text
+/compact
+```
+
+### 0.15 · 2026-12-10 23:05 +0100
+
+```text
+i've taken the quiz - the results are here - https://tagle.ai/quiz/result?g=75&a=44&c=44&r=100&i=75&s=79&next=%2Fassessment
+
+
+https://tagle.ai/quiz/result?g=75&a=44&c=44&r=100&i=75&s=79&next=%2Fassessment
+```
+
+## Session 1: build
+
+The build timer starts with the first prompt below.
+
+### 1 · 2026-12-10 23:07 +0100 · Elapsed 0h 0m
+
+```text
+please start with implementation in this session only - in the sequence you planned
+```

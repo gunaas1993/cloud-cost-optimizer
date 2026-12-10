@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Local data and secrets
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+
+# Terraform
+.terraform/
+*.tfstate*
+.terraform.lock.hcl.bak
+*.tfplan
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
