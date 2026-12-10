@@ -177,7 +177,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T6.2** Write the scan service and the endpoints `POST /scans/aws`, `GET /scans`, and `GET /scans/{id}`. Run the scan as a background task. Mark unseen resources as `gone`. Map credential and permission errors to clear messages. Start an analysis after a successful scan.
   * Refs: R2.2, R2.4, R2.5, R2.6, R3.4
   * Done when: tests cover success, no credentials, AccessDenied, and the `gone` marking.
-- [ ] **T6.3** Write `infra/terraform/policies/scanner-readonly.json` with the actions in D13. Add a test that fails if the policy contains any action that does not start with `Describe`, `Get`, or `List`.
+- [x] **T6.3** Write `infra/terraform/policies/scanner-readonly.json` with the actions in D13. Add a test that fails if the policy contains any action that does not start with `Describe`, `Get`, or `List`.
   * Refs: R5.9, N2
   * Done when: the test passes.
 - [ ] **T6.4** Write `tests/test_worked_example.py`, which replays D18 against moto: create the volume, upload a CUR 2.0 fixture, scan, acknowledge, get the remediation and the script, delete the volume in moto, and scan again.
