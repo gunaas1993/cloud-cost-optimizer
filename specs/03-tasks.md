@@ -74,22 +74,22 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 
 ## M2. Rules, cost, analysis, findings API (P0)
 
-- [ ] **T2.1** Write the rule framework: `Rule` protocol, `RuleContext`, `CostIndex`, registry, and thresholds from settings.
+- [x] **T2.1** Write the rule framework: `Rule` protocol, `RuleContext`, `CostIndex`, registry, and thresholds from settings.
   * Refs: R3.1, R3.6, D8.1, D8.3
   * Done when: a test registers a fake rule and the registry returns it. A disabled rule is skipped.
-- [ ] **T2.2** Write `pricing.py` with the D8.5 table and the cost attribution function.
+- [x] **T2.2** Write `pricing.py` with the D8.5 table and the cost attribution function.
   * Refs: R4.1, R4.2, R4.5, D8.4, D8.5
   * Done when: unit tests cover billing-based cost, scaling to 30 days, the alternate Elastic IP key, estimates per resource type, the unknown instance type, and the severity bands.
-- [ ] **T2.3** Write the AWS rules: `AWS-EBS-UNATTACHED`, `AWS-EIP-IDLE` (inventory and billing paths), `AWS-EC2-IDLE`, `AWS-EC2-STOPPED`, `AWS-SNAPSHOT-ORPHANED`. Write the tests first, with one positive and one negative case per rule, and an edge case at each threshold.
+- [x] **T2.3** Write the AWS rules: `AWS-EBS-UNATTACHED`, `AWS-EIP-IDLE` (inventory and billing paths), `AWS-EC2-IDLE`, `AWS-EC2-STOPPED`, `AWS-SNAPSHOT-ORPHANED`. Write the tests first, with one positive and one negative case per rule, and an edge case at each threshold.
   * Refs: R3.1, R3.3, D8, rules catalog
   * Done when: tests pass.
-- [ ] **T2.4** (P1) Write `AWS-ELB-IDLE`, with tests.
+- [x] **T2.4** (P1) Write `AWS-ELB-IDLE`, with tests.
   * Refs: R3.1
   * Done when: tests pass.
-- [ ] **T2.5** (P2) Write `AWS-NAT-IDLE`, with tests.
+- [x] **T2.5** (P2) Write `AWS-NAT-IDLE`, with tests.
   * Refs: R3.1
   * Done when: tests pass.
-- [ ] **T2.6** Write the Azure rules: `AZ-DISK-UNATTACHED`, `AZ-PIP-UNASSOCIATED`, `AZ-VM-STOPPED-NOT-DEALLOCATED`, and (P1) `AZ-SNAPSHOT-OLD`, with tests.
+- [x] **T2.6** Write the Azure rules: `AZ-DISK-UNATTACHED`, `AZ-PIP-UNASSOCIATED`, `AZ-VM-STOPPED-NOT-DEALLOCATED`, and (P1) `AZ-SNAPSHOT-OLD`, with tests.
   * Refs: R3.1
   * Done when: tests pass.
 - [ ] **T2.7** Write the analysis service: one transaction, upsert by fingerprint, the lifecycle transitions (D8.2 "Where a finding lands after a run"), the `Cost basis` evidence item, the run record with `ingestion_id` or `scan_id`, the lock, and an automatic run after each ingestion.

@@ -1042,7 +1042,7 @@ flowchart TB
 
 #### Rule decision map
 
-This map shows which resource type each rule reads and the condition that creates a finding. Billing-only rules work from cost rows alone, so they still produce findings when no inventory exists (R3.3). A billing branch skips any key (or Elastic IP alternate key) in `known_keys`, so the inventory decides whenever it knows the resource. This avoids duplicate findings and lets a released address resolve.
+This map shows which resource type each rule reads and the condition that creates a finding. Billing-only rules work from cost rows alone, so they still produce findings when no inventory exists (R3.3). A billing branch skips any key (or Elastic IP alternate key) in `known_keys`, so the inventory decides whenever it knows the resource. This avoids duplicate findings and lets a released address resolve. `AWS-NAT-IDLE` has no inventory branch, so it reads billing for every NAT gateway and does not skip known keys.
 
 ```mermaid
 flowchart LR
