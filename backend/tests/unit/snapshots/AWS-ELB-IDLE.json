@@ -1,0 +1,43 @@
+{
+  "finding_id": 42,
+  "rule_id": "AWS-ELB-IDLE",
+  "risk": "medium",
+  "reversible": false,
+  "blocked": false,
+  "blocked_reason": null,
+  "steps": [
+    {
+      "order": 1,
+      "kind": "precheck",
+      "description": "List the target groups and check that none serves traffic",
+      "cli": "aws elbv2 describe-target-groups --region us-east-1 --load-balancer-arn arn:aws:elasticloadbalancing:us-east-1:111111111111:loadbalancer/app/staging-web/50dc6c495c0c9188 --query 'TargetGroups[].TargetGroupArn' --output text",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 2,
+      "kind": "action",
+      "description": "Delete the load balancer",
+      "cli": "aws elbv2 delete-load-balancer --region us-east-1 --load-balancer-arn arn:aws:elasticloadbalancing:us-east-1:111111111111:loadbalancer/app/staging-web/50dc6c495c0c9188",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": "import boto3\nelbv2 = boto3.client('elbv2', region_name='us-east-1')\n# elbv2 has no dry run. Remove the # below to delete.\n# elbv2.delete_load_balancer(LoadBalancerArn='arn:aws:elasticloadbalancing:us-east-1:111111111111:loadbalancer/app/staging-web/50dc6c495c0c9188')"
+    },
+    {
+      "order": 3,
+      "kind": "verify",
+      "description": "Wait until the load balancer is deleted",
+      "cli": "aws elbv2 wait load-balancers-deleted --region us-east-1 --load-balancer-arns arn:aws:elasticloadbalancing:us-east-1:111111111111:loadbalancer/app/staging-web/50dc6c495c0c9188",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    }
+  ],
+  "rollback": null,
+  "notes": [
+    "The scan found 0 healthy targets.",
+    "Target groups are not deleted with the load balancer. Delete them separately if nothing else uses them.",
+    "Recreate it from your infrastructure code if you need it again."
+  ]
+}

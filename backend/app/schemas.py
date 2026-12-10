@@ -154,3 +154,29 @@ class TrendPoint(BaseModel):
 class CostTrendOut(BaseModel):
     group_by: str
     points: list[TrendPoint]
+
+
+class StepOut(BaseModel):
+    order: int
+    kind: Literal["precheck", "backup", "action", "verify"]
+    description: str
+    cli: str
+    expect: str | None = None
+    cli_dry_run: str | None = None
+    sdk: str | None = None
+
+
+class RemediationOut(BaseModel):
+    finding_id: int
+    rule_id: str
+    risk: Literal["low", "medium", "high"]
+    reversible: bool
+    blocked: bool
+    blocked_reason: str | None
+    steps: list[StepOut]
+    rollback: str | None
+    notes: list[str]
+
+
+class PlanRequest(BaseModel):
+    finding_ids: list[int] = Field(min_length=1, max_length=500)

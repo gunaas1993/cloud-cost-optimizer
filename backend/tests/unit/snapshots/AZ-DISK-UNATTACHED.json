@@ -1,0 +1,50 @@
+{
+  "finding_id": 42,
+  "rule_id": "AZ-DISK-UNATTACHED",
+  "risk": "medium",
+  "reversible": false,
+  "blocked": false,
+  "blocked_reason": null,
+  "steps": [
+    {
+      "order": 1,
+      "kind": "precheck",
+      "description": "Confirm the disk is still unattached",
+      "cli": "az disk show --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/disks/data-disk-old-01 --query diskState -o tsv",
+      "expect": "Unattached",
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 2,
+      "kind": "backup",
+      "description": "Snapshot the disk so it can be restored",
+      "cli": "az snapshot create -g RG-DATA -n cco-backup-data-disk-old-01 --source /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/disks/data-disk-old-01",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 3,
+      "kind": "action",
+      "description": "Delete the disk",
+      "cli": "az disk delete --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/disks/data-disk-old-01 --yes",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 4,
+      "kind": "verify",
+      "description": "Wait until the disk is deleted",
+      "cli": "az disk wait --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/disks/data-disk-old-01 --deleted",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    }
+  ],
+  "rollback": "Create a disk from the backup snapshot: az disk create -g RG-DATA -n data-disk-old-01 --source cco-backup-data-disk-old-01",
+  "notes": [
+    "The backup snapshot is billed per GB-month. Delete it when you no longer need it."
+  ]
+}

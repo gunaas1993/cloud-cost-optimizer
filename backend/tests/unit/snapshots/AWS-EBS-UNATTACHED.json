@@ -1,0 +1,59 @@
+{
+  "finding_id": 42,
+  "rule_id": "AWS-EBS-UNATTACHED",
+  "risk": "medium",
+  "reversible": false,
+  "blocked": false,
+  "blocked_reason": null,
+  "steps": [
+    {
+      "order": 1,
+      "kind": "precheck",
+      "description": "Confirm the volume is still unattached",
+      "cli": "aws ec2 describe-volumes --region us-east-1 --volume-ids vol-0a1b2c3d4e5f60718 --query 'Volumes[0].State' --output text",
+      "expect": "available",
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 2,
+      "kind": "backup",
+      "description": "Snapshot the volume so it can be restored",
+      "cli": "aws ec2 create-snapshot --region us-east-1 --volume-id vol-0a1b2c3d4e5f60718 --description 'CCO backup before delete' --tag-specifications 'ResourceType=snapshot,Tags=[{Key=cco:backup-of,Value=vol-0a1b2c3d4e5f60718}]'",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 3,
+      "kind": "backup",
+      "description": "Wait until the backup snapshot is complete",
+      "cli": "aws ec2 wait snapshot-completed --region us-east-1 --owner-ids self --filters Name=tag:cco:backup-of,Values=vol-0a1b2c3d4e5f60718",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 4,
+      "kind": "action",
+      "description": "Delete the volume",
+      "cli": "aws ec2 delete-volume --region us-east-1 --volume-id vol-0a1b2c3d4e5f60718",
+      "expect": null,
+      "cli_dry_run": "aws ec2 delete-volume --region us-east-1 --volume-id vol-0a1b2c3d4e5f60718 --dry-run",
+      "sdk": "import boto3\nec2 = boto3.client('ec2', region_name='us-east-1')\nec2.delete_volume(VolumeId='vol-0a1b2c3d4e5f60718', DryRun=True)  # set DryRun=False to delete"
+    },
+    {
+      "order": 5,
+      "kind": "verify",
+      "description": "Wait until AWS reports the volume as deleted",
+      "cli": "aws ec2 wait volume-deleted --region us-east-1 --volume-ids vol-0a1b2c3d4e5f60718",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    }
+  ],
+  "rollback": "Find the backup snapshot: aws ec2 describe-snapshots --region us-east-1 --owner-ids self --filters Name=tag:cco:backup-of,Values=vol-0a1b2c3d4e5f60718 --query 'Snapshots[0].SnapshotId' --output text. Then create a volume from it: aws ec2 create-volume --region us-east-1 --availability-zone <zone> --snapshot-id <snapshot-id>",
+  "notes": [
+    "The backup snapshot costs 0.05 USD per GB-month for the data it holds. Delete it when you no longer need it."
+  ]
+}

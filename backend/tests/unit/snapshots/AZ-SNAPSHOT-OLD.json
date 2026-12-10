@@ -1,0 +1,41 @@
+{
+  "finding_id": 42,
+  "rule_id": "AZ-SNAPSHOT-OLD",
+  "risk": "medium",
+  "reversible": false,
+  "blocked": false,
+  "blocked_reason": null,
+  "steps": [
+    {
+      "order": 1,
+      "kind": "precheck",
+      "description": "Confirm the snapshot still exists",
+      "cli": "az snapshot show --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/snapshots/snap-disk-archive-2026 --query provisioningState -o tsv",
+      "expect": "Succeeded",
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 2,
+      "kind": "action",
+      "description": "Delete the snapshot",
+      "cli": "az snapshot delete --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/snapshots/snap-disk-archive-2026",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 3,
+      "kind": "verify",
+      "description": "Wait until the snapshot is deleted",
+      "cli": "az snapshot wait --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/snapshots/snap-disk-archive-2026 --deleted",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    }
+  ],
+  "rollback": null,
+  "notes": [
+    "Deleting a snapshot cannot be undone."
+  ]
+}

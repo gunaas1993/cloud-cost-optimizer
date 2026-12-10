@@ -292,6 +292,7 @@ def stopped(days_ago, volumes=("vol-9",), kept=()):
         (30, ["vol-9"], [], False),  # not more than 30 days
         (45, [], [], False),  # no volumes are billed
         (45, ["vol-9"], ["vol-9"], False),  # the only volume survives termination
+        (45, ["vol-9", "vol-8"], ["vol-8"], True),  # one volume kept, one deleted
     ],
 )
 def test_ec2_stopped(days_ago, volumes, kept, found):

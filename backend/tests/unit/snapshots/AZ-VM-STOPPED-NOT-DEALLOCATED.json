@@ -1,0 +1,42 @@
+{
+  "finding_id": 42,
+  "rule_id": "AZ-VM-STOPPED-NOT-DEALLOCATED",
+  "risk": "low",
+  "reversible": true,
+  "blocked": false,
+  "blocked_reason": null,
+  "steps": [
+    {
+      "order": 1,
+      "kind": "precheck",
+      "description": "Confirm the VM is stopped but still allocated",
+      "cli": "az vm get-instance-view --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/virtualMachines/vm-batch-01 --query 'instanceView.statuses[1].code' -o tsv",
+      "expect": "PowerState/stopped",
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 2,
+      "kind": "action",
+      "description": "Deallocate the VM",
+      "cli": "az vm deallocate --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/virtualMachines/vm-batch-01",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 3,
+      "kind": "verify",
+      "description": "Confirm the VM is deallocated (prints PowerState/deallocated)",
+      "cli": "az vm get-instance-view --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/virtualMachines/vm-batch-01 --query 'instanceView.statuses[1].code' -o tsv",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    }
+  ],
+  "rollback": "Start it again: az vm start --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Compute/virtualMachines/vm-batch-01",
+  "notes": [
+    "Deallocating releases the compute charge. Disks are still billed.",
+    "A dynamic public IP address is released when the VM is deallocated."
+  ]
+}

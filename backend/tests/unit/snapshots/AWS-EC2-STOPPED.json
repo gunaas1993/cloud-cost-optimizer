@@ -1,0 +1,60 @@
+{
+  "finding_id": 42,
+  "rule_id": "AWS-EC2-STOPPED",
+  "risk": "high",
+  "reversible": false,
+  "blocked": false,
+  "blocked_reason": null,
+  "steps": [
+    {
+      "order": 1,
+      "kind": "precheck",
+      "description": "Confirm the instance is still stopped",
+      "cli": "aws ec2 describe-instances --region us-east-1 --instance-ids i-0a9b8c7d6e5f40312 --query 'Reservations[0].Instances[0].State.Name' --output text",
+      "expect": "stopped",
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 2,
+      "kind": "backup",
+      "description": "Create an image (AMI) of the instance so it can be restored",
+      "cli": "aws ec2 create-image --region us-east-1 --instance-id i-0a9b8c7d6e5f40312 --name cco-backup-i-0a9b8c7d6e5f40312 --no-reboot --tag-specifications 'ResourceType=image,Tags=[{Key=cco:backup-of,Value=i-0a9b8c7d6e5f40312}]'",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 3,
+      "kind": "backup",
+      "description": "Wait until the backup image is available",
+      "cli": "aws ec2 wait image-available --region us-east-1 --owners self --filters Name=tag:cco:backup-of,Values=i-0a9b8c7d6e5f40312",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 4,
+      "kind": "action",
+      "description": "Terminate the instance",
+      "cli": "aws ec2 terminate-instances --region us-east-1 --instance-ids i-0a9b8c7d6e5f40312",
+      "expect": null,
+      "cli_dry_run": "aws ec2 terminate-instances --region us-east-1 --instance-ids i-0a9b8c7d6e5f40312 --dry-run",
+      "sdk": "import boto3\nec2 = boto3.client('ec2', region_name='us-east-1')\nec2.terminate_instances(InstanceIds=['i-0a9b8c7d6e5f40312'], DryRun=True)  # set DryRun=False to terminate"
+    },
+    {
+      "order": 5,
+      "kind": "verify",
+      "description": "Wait until the instance is terminated",
+      "cli": "aws ec2 wait instance-terminated --region us-east-1 --instance-ids i-0a9b8c7d6e5f40312",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    }
+  ],
+  "rollback": "Find the backup image: aws ec2 describe-images --region us-east-1 --owners self --filters Name=tag:cco:backup-of,Values=i-0a9b8c7d6e5f40312 --query 'Images[0].ImageId' --output text. Then launch a new instance from it: aws ec2 run-instances --region us-east-1 --image-id <image-id> --instance-type <type>",
+  "notes": [
+    "The backup image keeps EBS snapshots of the instance's volumes, which are billed per GB-month. Deregister it and delete its snapshots when you no longer need it.",
+    "These volumes are kept after termination: vol-0c7d6e5f4a3b21908. The next scan reports them as unattached."
+  ]
+}

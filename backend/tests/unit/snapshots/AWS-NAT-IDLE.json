@@ -1,0 +1,42 @@
+{
+  "finding_id": 42,
+  "rule_id": "AWS-NAT-IDLE",
+  "risk": "medium",
+  "reversible": false,
+  "blocked": false,
+  "blocked_reason": null,
+  "steps": [
+    {
+      "order": 1,
+      "kind": "precheck",
+      "description": "Confirm the NAT gateway is still available",
+      "cli": "aws ec2 describe-nat-gateways --region us-east-1 --nat-gateway-ids nat-0a1b2c3d4e5f67890 --query 'NatGateways[0].State' --output text",
+      "expect": "available",
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 2,
+      "kind": "action",
+      "description": "Delete the NAT gateway",
+      "cli": "aws ec2 delete-nat-gateway --region us-east-1 --nat-gateway-id nat-0a1b2c3d4e5f67890",
+      "expect": null,
+      "cli_dry_run": "aws ec2 delete-nat-gateway --region us-east-1 --nat-gateway-id nat-0a1b2c3d4e5f67890 --dry-run",
+      "sdk": "import boto3\nec2 = boto3.client('ec2', region_name='us-east-1')\nec2.delete_nat_gateway(NatGatewayId='nat-0a1b2c3d4e5f67890', DryRun=True)  # set DryRun=False to delete"
+    },
+    {
+      "order": 3,
+      "kind": "verify",
+      "description": "Wait until the NAT gateway is deleted",
+      "cli": "aws ec2 wait nat-gateway-deleted --region us-east-1 --nat-gateway-ids nat-0a1b2c3d4e5f67890",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    }
+  ],
+  "rollback": null,
+  "notes": [
+    "The NAT gateway's Elastic IP stays allocated. The next scan reports it as AWS-EIP-IDLE so you can release it too.",
+    "Route tables that point at this NAT gateway lose internet access."
+  ]
+}

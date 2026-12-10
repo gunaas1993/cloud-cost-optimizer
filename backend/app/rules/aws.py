@@ -230,6 +230,11 @@ class Ec2StoppedRule:
                     Evidence("Stopped since", since.date().isoformat()),
                     Evidence("Days stopped", str(stopped_days)),
                     Evidence("Volumes deleted on termination", ", ".join(billed)),
+                    *(
+                        [Evidence("Volumes kept after termination", ", ".join(sorted(kept)))]
+                        if kept
+                        else []
+                    ),
                 ],
                 recommended_action=self.recommended_action,
                 estimate_inputs={

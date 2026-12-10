@@ -1,0 +1,41 @@
+{
+  "finding_id": 42,
+  "rule_id": "AWS-SNAPSHOT-ORPHANED",
+  "risk": "medium",
+  "reversible": false,
+  "blocked": false,
+  "blocked_reason": null,
+  "steps": [
+    {
+      "order": 1,
+      "kind": "precheck",
+      "description": "Confirm no AMI owned by the account uses the snapshot",
+      "cli": "aws ec2 describe-images --region us-east-1 --owners self --filters Name=block-device-mapping.snapshot-id,Values=snap-0a1a2b3c4d5e6f701 --query 'length(Images)' --output text",
+      "expect": "0",
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 2,
+      "kind": "action",
+      "description": "Delete the snapshot",
+      "cli": "aws ec2 delete-snapshot --region us-east-1 --snapshot-id snap-0a1a2b3c4d5e6f701",
+      "expect": null,
+      "cli_dry_run": "aws ec2 delete-snapshot --region us-east-1 --snapshot-id snap-0a1a2b3c4d5e6f701 --dry-run",
+      "sdk": "import boto3\nec2 = boto3.client('ec2', region_name='us-east-1')\nec2.delete_snapshot(SnapshotId='snap-0a1a2b3c4d5e6f701', DryRun=True)  # set DryRun=False to delete"
+    },
+    {
+      "order": 3,
+      "kind": "verify",
+      "description": "Confirm the snapshot is gone (prints 0)",
+      "cli": "aws ec2 describe-snapshots --region us-east-1 --owner-ids self --filters Name=snapshot-id,Values=snap-0a1a2b3c4d5e6f701 --query 'length(Snapshots)' --output text",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    }
+  ],
+  "rollback": null,
+  "notes": [
+    "Deleting a snapshot cannot be undone."
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "finding_id": 42,
+  "rule_id": "AWS-EIP-IDLE",
+  "risk": "low",
+  "reversible": false,
+  "blocked": false,
+  "blocked_reason": null,
+  "steps": [
+    {
+      "order": 1,
+      "kind": "precheck",
+      "description": "Confirm the address is still not associated",
+      "cli": "aws ec2 describe-addresses --region us-east-1 --allocation-ids eipalloc-0a11b22c33d44e55f --query 'Addresses[0].AssociationId' --output text",
+      "expect": "None",
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 2,
+      "kind": "action",
+      "description": "Release the Elastic IP address",
+      "cli": "aws ec2 release-address --region us-east-1 --allocation-id eipalloc-0a11b22c33d44e55f",
+      "expect": null,
+      "cli_dry_run": "aws ec2 release-address --region us-east-1 --allocation-id eipalloc-0a11b22c33d44e55f --dry-run",
+      "sdk": "import boto3\nec2 = boto3.client('ec2', region_name='us-east-1')\nec2.release_address(AllocationId='eipalloc-0a11b22c33d44e55f', DryRun=True)  # set DryRun=False to release"
+    },
+    {
+      "order": 3,
+      "kind": "verify",
+      "description": "Confirm the address is released (prints 0)",
+      "cli": "aws ec2 describe-addresses --region us-east-1 --filters Name=allocation-id,Values=eipalloc-0a11b22c33d44e55f --query 'length(Addresses)' --output text",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    }
+  ],
+  "rollback": null,
+  "notes": [
+    "A released address cannot be reclaimed. Allocating again gives a new IP address."
+  ]
+}

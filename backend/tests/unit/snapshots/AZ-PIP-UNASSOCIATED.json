@@ -1,0 +1,41 @@
+{
+  "finding_id": 42,
+  "rule_id": "AZ-PIP-UNASSOCIATED",
+  "risk": "low",
+  "reversible": false,
+  "blocked": false,
+  "blocked_reason": null,
+  "steps": [
+    {
+      "order": 1,
+      "kind": "precheck",
+      "description": "Confirm the public IP has no IP configuration (prints nothing)",
+      "cli": "az network public-ip show --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Network/publicIPAddresses/pip-old-gateway --query ipConfiguration.id -o tsv",
+      "expect": "",
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 2,
+      "kind": "action",
+      "description": "Delete the public IP",
+      "cli": "az network public-ip delete --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Network/publicIPAddresses/pip-old-gateway",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    },
+    {
+      "order": 3,
+      "kind": "verify",
+      "description": "Wait until the public IP is deleted",
+      "cli": "az network public-ip wait --ids /subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/RG-DATA/providers/Microsoft.Network/publicIPAddresses/pip-old-gateway --deleted",
+      "expect": null,
+      "cli_dry_run": null,
+      "sdk": null
+    }
+  ],
+  "rollback": null,
+  "notes": [
+    "A deleted static address cannot be reclaimed."
+  ]
+}
