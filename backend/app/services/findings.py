@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.errors import NotFound, Unprocessable
 from app.models import Finding
+from app.remediation.generator import generate
 from app.rules.registry import get_rule
-from app.schemas import FindingOut
+from app.schemas import FindingOut, RemediationOut
 
 SORT_COLUMNS = {
     "monthly_cost": Finding.monthly_cost,
@@ -112,3 +113,7 @@ class FindingService:
         finding.status_reason = reason
         self.session.commit()
         return finding
+
+    def get_remediation(self, finding_id: int) -> RemediationOut:
+        return generate(self.get(finding_id))
+

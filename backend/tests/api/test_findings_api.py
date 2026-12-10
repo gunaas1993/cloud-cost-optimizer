@@ -1,38 +1,11 @@
-from datetime import UTC, datetime
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.demo import seed
 from app.main import create_app
-from app.services.analysis import AnalysisService
-
-SAMPLES = Path(__file__).resolve().parents[3] / "samples"
-NOW = datetime(2026, 12, 11, 9, tzinfo=UTC)
-F = "/api/v1/findings"
-
-
-@pytest.fixture
-def seeded(db_url):
-    app = create_app(Settings(database_url=db_url, demo_mode=True), clock=lambda: NOW)
-    with TestClient(app) as client:
-        with app.state.sessionmaker() as session:
-            seed(
-                session,
-                AnalysisService(app.state.sessionmaker, app.state.clock),
-                app.state.clock,
-                SAMPLES,
-            )
-        yield client
-
-
-def items(client, **params):
-    response = client.get(F, params=params)
-    assert response.status_code == 200, response.text
-    return response.json()
+from tests.api.helpers import F, finding_id, items
 
 
 def test_default_listing_sorts_by_cost_descending(seeded):
@@ -102,12 +75,6 @@ def test_bad_sort_and_paging_limits(seeded):
     assert len(last["items"]) == 4
     assert {i["id"] for i in first["items"]}.isdisjoint({i["id"] for i in last["items"]})
     assert items(seeded, page=9)["items"] == []
-
-
-def finding_id(client, resource_id):
-    return next(
-        i["id"] for i in items(client, page_size=200)["items"] if i["resource_id"] == resource_id
-    )
 
 
 def test_get_one_and_404(seeded):

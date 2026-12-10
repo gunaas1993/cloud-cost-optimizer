@@ -112,7 +112,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T3.2** Write the templates for every implemented rule (D9.3): CLI, precheck `expect` value, dry-run CLI, SDK snippet (P1), verify step, risk, reversible flag, rollback text, and notes. Follow the `AWS-EBS-UNATTACHED` template in D18.6. Check each command, query, and waiter against current AWS CLI and Azure CLI documentation, and update D9.3 if they differ.
   * Refs: R5.1 to R5.4, R5.8, D9.1, D9.3, D18.6
   * Done when: snapshot tests store the expected output for one finding per rule, and the `AWS-EBS-UNATTACHED` output equals the JSON in D9.1.
-- [ ] **T3.3** Write `GET /api/v1/findings/{id}/remediation`.
+- [x] **T3.3** Write `GET /api/v1/findings/{id}/remediation`.
   * Refs: R5.1, D10
   * Done when: API tests cover a normal finding, a blocked finding, and 404.
 - [ ] **T3.4** (P1) Write the script builder and `POST /api/v1/remediation-plans`.

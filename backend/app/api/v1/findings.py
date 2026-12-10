@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query
 
 from app.api.deps import PagingDep, SessionDep
-from app.schemas import ErrorOut, FindingOut, FindingPatch, Page
+from app.schemas import ErrorOut, FindingOut, FindingPatch, Page, RemediationOut
 from app.services.findings import SORT_COLUMNS, FindingService, to_out
 
 router = APIRouter(prefix="/findings", tags=["findings"])
@@ -75,3 +75,14 @@ def get_finding(finding_id: int, session: SessionDep) -> FindingOut:
 )
 def patch_finding(finding_id: int, body: FindingPatch, session: SessionDep) -> FindingOut:
     return to_out(FindingService(session).set_status(finding_id, body.status, body.reason))
+
+
+@router.get(
+    "/{finding_id}/remediation",
+    response_model=RemediationOut,
+    responses={404: {"model": ErrorOut}},
+    summary="Remediation steps for a finding: precheck, backup, action, verify",
+    description="Generated on each request from the finding. Never stored and never run.",
+)
+def get_remediation(finding_id: int, session: SessionDep) -> RemediationOut:
+    return FindingService(session).get_remediation(finding_id)
