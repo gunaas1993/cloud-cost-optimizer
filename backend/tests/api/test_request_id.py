@@ -2,8 +2,10 @@
 
 import json
 import re
+import time
 
 import pytest
+from fastapi import BackgroundTasks
 from fastapi.testclient import TestClient
 
 from app.config import Settings
@@ -19,6 +21,10 @@ def app(db_url):
     @app.get("/boom")
     def boom() -> None:
         raise RuntimeError("boom")
+
+    @app.post("/slow-task", status_code=202)
+    def slow_task(background: BackgroundTasks) -> None:
+        background.add_task(time.sleep, 0.5)
 
     return app
 
@@ -76,3 +82,11 @@ def test_browser_can_read_the_header(db_url):
     with TestClient(create_app(settings)) as client:
         response = client.get("/healthz", headers={"Origin": "http://localhost:5173"})
     assert "x-request-id" in response.headers["access-control-expose-headers"].lower()
+
+
+def test_request_is_logged_when_the_response_is_sent_not_after_background_tasks(app, capsys):
+    with TestClient(app) as client:
+        assert client.post("/slow-task").status_code == 202
+    line = next(e for e in log_lines(capsys) if e.get("path") == "/slow-task")
+    assert line["status"] == 202
+    assert line["duration_ms"] < 400

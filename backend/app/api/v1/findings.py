@@ -5,9 +5,9 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 
-from app.api.deps import PagingDep, SessionDep
+from app.api.deps import FindingDep, PagingDep
 from app.schemas import ErrorOut, FindingOut, FindingPatch, Page, RemediationOut
-from app.services.findings import SORT_COLUMNS, FindingService, to_out
+from app.services.findings import SORT_COLUMNS, to_out
 
 router = APIRouter(prefix="/findings", tags=["findings"])
 
@@ -17,11 +17,10 @@ Status = Literal["open", "acknowledged", "suppressed", "resolved"]
 @router.get(
     "",
     response_model=Page[FindingOut],
-    responses={422: {"model": ErrorOut}},
     summary="List findings with filters, sort, and paging",
 )
 def list_findings(
-    session: SessionDep,
+    findings: FindingDep,
     paging: PagingDep,
     provider: Literal["aws", "azure"] | None = None,
     rule_id: str | None = None,
@@ -37,7 +36,7 @@ def list_findings(
         Query(description=f"One of {', '.join(sorted(SORT_COLUMNS))}; prefix '-' for descending"),
     ] = "-monthly_cost",
 ) -> Page[FindingOut]:
-    rows, total = FindingService(session).query(
+    rows, total = findings.query(
         provider=provider,
         rule_id=rule_id,
         status=list(status) if status else None,
@@ -63,18 +62,18 @@ def list_findings(
     responses={404: {"model": ErrorOut}},
     summary="Get one finding",
 )
-def get_finding(finding_id: int, session: SessionDep) -> FindingOut:
-    return to_out(FindingService(session).get(finding_id))
+def get_finding(finding_id: int, findings: FindingDep) -> FindingOut:
+    return to_out(findings.get(finding_id))
 
 
 @router.patch(
     "/{finding_id}",
     response_model=FindingOut,
-    responses={404: {"model": ErrorOut}, 422: {"model": ErrorOut}},
+    responses={404: {"model": ErrorOut}},
     summary="Acknowledge, suppress (reason required), or reopen a finding",
 )
-def patch_finding(finding_id: int, body: FindingPatch, session: SessionDep) -> FindingOut:
-    return to_out(FindingService(session).set_status(finding_id, body.status, body.reason))
+def patch_finding(finding_id: int, body: FindingPatch, findings: FindingDep) -> FindingOut:
+    return to_out(findings.set_status(finding_id, body.status, body.reason))
 
 
 @router.get(
@@ -84,5 +83,5 @@ def patch_finding(finding_id: int, body: FindingPatch, session: SessionDep) -> F
     summary="Remediation steps for a finding: precheck, backup, action, verify",
     description="Generated on each request from the finding. Never stored and never run.",
 )
-def get_remediation(finding_id: int, session: SessionDep) -> RemediationOut:
-    return FindingService(session).get_remediation(finding_id)
+def get_remediation(finding_id: int, findings: FindingDep) -> RemediationOut:
+    return findings.get_remediation(finding_id)

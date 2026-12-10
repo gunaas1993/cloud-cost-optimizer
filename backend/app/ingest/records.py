@@ -6,11 +6,22 @@ from decimal import Decimal
 from typing import Any, Literal
 
 ChargeType = Literal["usage", "credit", "refund", "tax", "other"]
+Provider = Literal["aws", "azure"]
+
+
+@dataclass(frozen=True)
+class RowError:
+    """A rejected row: its line number (or position in a JSON list) and the reason."""
+
+    row: int
+    reason: str
 
 
 @dataclass(frozen=True)
 class CostLineItem:
-    provider: str
+    """One normalized billing row, ready to insert into `cost_line_item` (design 6.2)."""
+
+    provider: Provider
     account_id: str
     usage_start: datetime
     usage_end: datetime
@@ -29,7 +40,9 @@ class CostLineItem:
 
 @dataclass(frozen=True)
 class ResourceRecord:
-    provider: str
+    """One resource from an inventory file or a scan, ready to upsert (design 6.3)."""
+
+    provider: Provider
     account_id: str
     resource_key: str
     resource_id: str

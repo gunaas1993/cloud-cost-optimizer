@@ -6,19 +6,26 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
 
+from app.pricing import money
+
 # Money values are JSON strings with two decimals, so no float rounding reaches clients.
+# They round half up, like every other money value (design 8.4).
 Money = Annotated[
     Decimal,
-    PlainSerializer(lambda v: f"{Decimal(v):.2f}", return_type=str, when_used="always"),
+    PlainSerializer(lambda v: f"{money(Decimal(v))}", return_type=str, when_used="always"),
     Field(json_schema_extra={"type": "string", "pattern": r"^-?\d+\.\d{2}$"}),
 ]
 
 
 class ORMModel(BaseModel):
+    """Base for responses read straight from database rows."""
+
     model_config = ConfigDict(from_attributes=True)
 
 
 class Page[T](BaseModel):
+    """One page of a list, with the total number of items."""
+
     items: list[T]
     total: int
     page: int
@@ -26,11 +33,15 @@ class Page[T](BaseModel):
 
 
 class RowErrorOut(BaseModel):
+    """A rejected row: its line number and the reason."""
+
     row: int
     reason: str
 
 
 class IngestionOut(ORMModel):
+    """An uploaded file: format, row counts, error samples, and period covered."""
+
     id: int
     filename: str
     source_type: str
@@ -48,6 +59,8 @@ class IngestionOut(ORMModel):
 
 
 class AnalysisRunOut(ORMModel):
+    """One analysis run: what triggered it and how findings and waste changed."""
+
     id: int
     trigger: str
     ingestion_id: int | None
@@ -64,21 +77,29 @@ class AnalysisRunOut(ORMModel):
 
 
 class ErrorBody(BaseModel):
+    """The fields of an error: a stable code, a message for people, and details."""
+
     code: str
     message: str
     details: Any = None
 
 
 class ErrorOut(BaseModel):
+    """The error envelope every failed request returns (R6.2)."""
+
     error: ErrorBody
 
 
 class EvidenceOut(BaseModel):
+    """One fact that supports a finding, as a label and a value."""
+
     label: str
     value: str
 
 
 class FindingOut(ORMModel):
+    """A waste finding: the resource, its monthly cost, evidence, and status."""
+
     id: int
     fingerprint: str
     rule_id: str
@@ -105,11 +126,15 @@ class FindingOut(ORMModel):
 
 
 class FindingPatch(BaseModel):
+    """A status change. Suppressing needs a reason."""
+
     status: Literal["acknowledged", "suppressed", "open"]
     reason: str | None = Field(default=None, max_length=1000)
 
 
 class RuleOut(BaseModel):
+    """A detection rule with the thresholds in effect and its open findings."""
+
     id: str
     provider: str
     resource_type: str
@@ -125,12 +150,16 @@ class RuleOut(BaseModel):
 
 
 class BreakdownItem(BaseModel):
+    """Open waste for one category, provider, region, or account."""
+
     key: str
     monthly_cost: Money
     count: int
 
 
 class SummaryOut(BaseModel):
+    """Overview KPIs, waste breakdowns, and the costliest open findings."""
+
     currency: str = "USD"
     total_monthly_waste: Money
     annual_waste: Money
@@ -146,17 +175,23 @@ class SummaryOut(BaseModel):
 
 
 class TrendPoint(BaseModel):
+    """Billed usage cost for one day and one service."""
+
     date: date
     key: str
     cost: Money
 
 
 class CostTrendOut(BaseModel):
+    """Daily billed usage cost, grouped by service."""
+
     group_by: str
     points: list[TrendPoint]
 
 
 class StepOut(BaseModel):
+    """One remediation step: a command with its dry run and SDK equivalent."""
+
     order: int
     kind: Literal["precheck", "backup", "action", "verify"]
     description: str
@@ -167,6 +202,8 @@ class StepOut(BaseModel):
 
 
 class RemediationOut(BaseModel):
+    """Remediation for a finding: steps, risk, reversibility, and rollback."""
+
     finding_id: int
     rule_id: str
     risk: Literal["low", "medium", "high"]
@@ -179,10 +216,14 @@ class RemediationOut(BaseModel):
 
 
 class PlanRequest(BaseModel):
+    """The findings to put in one remediation script."""
+
     finding_ids: list[int] = Field(min_length=1, max_length=500)
 
 
 class MetaOut(BaseModel):
+    """Server facts the dashboard reads at startup."""
+
     version: str
     demo_mode: bool
     api_key_required: bool
@@ -192,14 +233,20 @@ class MetaOut(BaseModel):
 
 
 class ReadyOut(BaseModel):
+    """The readiness check result."""
+
     status: Literal["ready"]
 
 
 class ScanRequest(BaseModel):
+    """The AWS regions to scan."""
+
     regions: list[str] = Field(min_length=1, max_length=10, examples=[["eu-north-1"]])
 
 
 class ScanOut(ORMModel):
+    """A live AWS scan: its status, resource count, and error."""
+
     id: int
     provider: str
     account_id: str | None

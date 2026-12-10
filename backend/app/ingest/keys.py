@@ -10,6 +10,11 @@ ELB_ARN_PREFIX = "arn:aws:elasticloadbalancing:"
 
 
 def resource_key(raw: str | None) -> str | None:
+    """The key that matches billing rows to inventory rows for one resource (design 7.3).
+
+    Load balancer ARNs stay whole, other ARNs become their last part, Azure IDs are
+    lowercased, and IPv4 addresses become `ip:<address>`. Blank input gives None.
+    """
     if raw is None:
         return None
     value = raw.strip()

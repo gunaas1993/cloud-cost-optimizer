@@ -313,7 +313,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AnalysisRunOut */
+        /**
+         * AnalysisRunOut
+         * @description One analysis run: what triggered it and how findings and waste changed.
+         */
         AnalysisRunOut: {
             /** Id */
             id: number;
@@ -361,7 +364,10 @@ export interface components {
              */
             force: boolean;
         };
-        /** BreakdownItem */
+        /**
+         * BreakdownItem
+         * @description Open waste for one category, provider, region, or account.
+         */
         BreakdownItem: {
             /** Key */
             key: string;
@@ -370,14 +376,20 @@ export interface components {
             /** Count */
             count: number;
         };
-        /** CostTrendOut */
+        /**
+         * CostTrendOut
+         * @description Daily billed usage cost, grouped by service.
+         */
         CostTrendOut: {
             /** Group By */
             group_by: string;
             /** Points */
             points: components["schemas"]["TrendPoint"][];
         };
-        /** ErrorBody */
+        /**
+         * ErrorBody
+         * @description The fields of an error: a stable code, a message for people, and details.
+         */
         ErrorBody: {
             /** Code */
             code: string;
@@ -386,18 +398,27 @@ export interface components {
             /** Details */
             details?: unknown;
         };
-        /** ErrorOut */
+        /**
+         * ErrorOut
+         * @description The error envelope every failed request returns (R6.2).
+         */
         ErrorOut: {
             error: components["schemas"]["ErrorBody"];
         };
-        /** EvidenceOut */
+        /**
+         * EvidenceOut
+         * @description One fact that supports a finding, as a label and a value.
+         */
         EvidenceOut: {
             /** Label */
             label: string;
             /** Value */
             value: string;
         };
-        /** FindingOut */
+        /**
+         * FindingOut
+         * @description A waste finding: the resource, its monthly cost, evidence, and status.
+         */
         FindingOut: {
             /** Id */
             id: number;
@@ -455,7 +476,10 @@ export interface components {
             /** Resolved At */
             resolved_at: string | null;
         };
-        /** FindingPatch */
+        /**
+         * FindingPatch
+         * @description A status change. Suppressing needs a reason.
+         */
         FindingPatch: {
             /**
              * Status
@@ -465,12 +489,10 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
-        /** IngestionOut */
+        /**
+         * IngestionOut
+         * @description An uploaded file: format, row counts, error samples, and period covered.
+         */
         IngestionOut: {
             /** Id */
             id: number;
@@ -504,7 +526,10 @@ export interface components {
             /** Analysis Run Id */
             analysis_run_id?: number | null;
         };
-        /** MetaOut */
+        /**
+         * MetaOut
+         * @description Server facts the dashboard reads at startup.
+         */
         MetaOut: {
             /** Version */
             version: string;
@@ -563,12 +588,18 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
-        /** PlanRequest */
+        /**
+         * PlanRequest
+         * @description The findings to put in one remediation script.
+         */
         PlanRequest: {
             /** Finding Ids */
             finding_ids: number[];
         };
-        /** ReadyOut */
+        /**
+         * ReadyOut
+         * @description The readiness check result.
+         */
         ReadyOut: {
             /**
              * Status
@@ -576,7 +607,10 @@ export interface components {
              */
             status: "ready";
         };
-        /** RemediationOut */
+        /**
+         * RemediationOut
+         * @description Remediation for a finding: steps, risk, reversibility, and rollback.
+         */
         RemediationOut: {
             /** Finding Id */
             finding_id: number;
@@ -600,14 +634,20 @@ export interface components {
             /** Notes */
             notes: string[];
         };
-        /** RowErrorOut */
+        /**
+         * RowErrorOut
+         * @description A rejected row: its line number and the reason.
+         */
         RowErrorOut: {
             /** Row */
             row: number;
             /** Reason */
             reason: string;
         };
-        /** RuleOut */
+        /**
+         * RuleOut
+         * @description A detection rule with the thresholds in effect and its open findings.
+         */
         RuleOut: {
             /** Id */
             id: string;
@@ -636,7 +676,10 @@ export interface components {
             /** Open Findings */
             open_findings: number;
         };
-        /** ScanOut */
+        /**
+         * ScanOut
+         * @description A live AWS scan: its status, resource count, and error.
+         */
         ScanOut: {
             /** Id */
             id: number;
@@ -660,7 +703,10 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
-        /** ScanRequest */
+        /**
+         * ScanRequest
+         * @description The AWS regions to scan.
+         */
         ScanRequest: {
             /**
              * Regions
@@ -670,7 +716,10 @@ export interface components {
              */
             regions: string[];
         };
-        /** StepOut */
+        /**
+         * StepOut
+         * @description One remediation step: a command with its dry run and SDK equivalent.
+         */
         StepOut: {
             /** Order */
             order: number;
@@ -690,7 +739,10 @@ export interface components {
             /** Sdk */
             sdk?: string | null;
         };
-        /** SummaryOut */
+        /**
+         * SummaryOut
+         * @description Overview KPIs, waste breakdowns, and the costliest open findings.
+         */
         SummaryOut: {
             /**
              * Currency
@@ -719,7 +771,10 @@ export interface components {
             top_findings: components["schemas"]["FindingOut"][];
             last_analysis: components["schemas"]["AnalysisRunOut"] | null;
         };
-        /** TrendPoint */
+        /**
+         * TrendPoint
+         * @description Billed usage cost for one day and one service.
+         */
         TrendPoint: {
             /**
              * Date
@@ -730,19 +785,6 @@ export interface components {
             key: string;
             /** Cost */
             cost: string;
-        };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -825,13 +867,22 @@ export interface operations {
                     "application/json": components["schemas"]["Page_IngestionOut_"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -856,6 +907,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IngestionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Conflict */
@@ -907,6 +967,15 @@ export interface operations {
                     "application/json": components["schemas"]["IngestionOut"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -916,13 +985,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -945,6 +1014,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -954,13 +1032,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -985,6 +1063,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScanOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Unprocessable Entity */
@@ -1019,13 +1106,22 @@ export interface operations {
                     "application/json": components["schemas"]["Page_ScanOut_"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1050,6 +1146,15 @@ export interface operations {
                     "application/json": components["schemas"]["ScanOut"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1059,13 +1164,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1091,13 +1196,22 @@ export interface operations {
                     "application/json": components["schemas"]["Page_AnalysisRunOut_"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1120,8 +1234,26 @@ export interface operations {
                     "application/json": components["schemas"]["AnalysisRunOut"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1142,7 +1274,7 @@ export interface operations {
                 min_cost?: number | string | null;
                 /** @description Resource ID or name contains */
                 q?: string | null;
-                /** @description One of first_seen_at, last_seen_at, monthly_cost, provider, region, resource_id, rule_id, status; prefix '-' for descending */
+                /** @description One of first_seen_at, last_seen_at, monthly_cost, provider, region, resource_id, rule_id, severity, status; prefix '-' for descending */
                 sort?: string;
                 page?: number;
                 page_size?: number;
@@ -1160,6 +1292,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_FindingOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Unprocessable Entity */
@@ -1193,6 +1334,15 @@ export interface operations {
                     "application/json": components["schemas"]["FindingOut"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1202,13 +1352,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1235,6 +1385,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FindingOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Not Found */
@@ -1277,6 +1436,15 @@ export interface operations {
                     "application/json": components["schemas"]["RemediationOut"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1286,13 +1454,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1315,6 +1483,24 @@ export interface operations {
                     "application/json": components["schemas"]["RuleOut"][];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     get_summary_api_v1_summary_get: {
@@ -1333,6 +1519,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1358,13 +1562,22 @@ export interface operations {
                     "application/json": components["schemas"]["CostTrendOut"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1392,13 +1605,22 @@ export interface operations {
                     "text/x-shellscript": string;
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Unprocessable Entity */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "text/plain": components["schemas"]["ErrorOut"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1421,6 +1643,24 @@ export interface operations {
                     "application/json": components["schemas"]["MetaOut"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     seed_demo_api_v1_demo_seed_post: {
@@ -1441,6 +1681,15 @@ export interface operations {
                     "application/json": components["schemas"]["AnalysisRunOut"];
                 };
             };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -1452,6 +1701,15 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

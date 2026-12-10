@@ -1,4 +1,7 @@
+import gzip
 import json
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -8,6 +11,8 @@ from sqlalchemy import func, select
 from app.config import Settings
 from app.main import create_app
 from app.models import AnalysisRun, CostLineItem, Ingestion, Resource
+from app.services.analysis import _LOCK
+from app.services.ingestion import IngestionService
 
 SAMPLES = Path(__file__).resolve().parents[3] / "samples"
 URL = "/api/v1/ingestions"
@@ -247,3 +252,72 @@ def test_deleting_an_inventory_removes_its_resources(client, session):
     body = upload(client, "inv.json", inventory([vol("vol-1")])).json()
     client.delete(f"{URL}/{body['id']}")
     assert count(session, Resource) == 0
+
+
+def test_a_file_without_data_rows_is_rejected(client, session):
+    response = upload(client, "header-only.csv", HEADER.encode())
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "no_valid_rows"
+    assert session.scalar(select(Ingestion)).status == "failed"
+
+
+def test_an_empty_inventory_marks_nothing_gone(client, session):
+    upload(client, "inv1.json", inventory([vol("vol-1")]))
+    empty = upload(client, "inv2.json", inventory([]))
+    assert empty.status_code == 422
+    assert empty.json()["error"]["code"] == "no_valid_rows"
+    assert session.scalar(select(Resource)).gone is False
+
+
+def test_a_rejected_inventory_row_does_not_mark_its_resource_gone(client, session):
+    upload(client, "inv1.json", inventory([vol("vol-1"), vol("vol-2")]))
+    typo = {**vol("vol-2"), "created_at": "bad"}
+    partial = upload(client, "inv2.json", inventory([vol("vol-1"), typo]))
+    assert partial.json()["rows_rejected"] == 1
+    session.expire_all()
+    assert session.scalar(select(Resource).where(Resource.resource_key == "vol-2")).gone is False
+
+
+def test_inventory_sent_with_a_billing_source_type(client):
+    response = upload(client, "inv.json", inventory([vol("vol-1")]), source_type="aws_cur2")
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "source_type_mismatch"
+
+
+def test_corrupt_gzip_returns_422(client):
+    packed = bytearray(gzip.compress((HEADER + cur_row(1) * 2000).encode()))
+    packed[len(packed) // 2 : len(packed) // 2 + 16] = b"\x00" * 16
+    response = upload(client, "cur.csv.gz", bytes(packed))
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "invalid_file"
+
+
+def test_gzip_that_unpacks_past_the_limit_returns_413(db_url):
+    app = create_app(Settings(database_url=db_url, max_uncompressed_mb=1))
+    content = gzip.compress((HEADER + cur_row(1) * 20_000).encode())
+    with TestClient(app) as small:
+        response = upload(small, "bomb.csv.gz", content)
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "payload_too_large"
+
+
+def test_oversized_upload_is_rejected_before_it_is_read(db_url, monkeypatch):
+    def never(*_args):
+        raise AssertionError("the body should not reach the service")
+
+    monkeypatch.setattr(IngestionService, "_save", never)
+    app = create_app(Settings(database_url=db_url, max_upload_mb=1))
+    with TestClient(app) as small:
+        response = upload(small, "big.csv", b"x" * (3 * 1024 * 1024))
+    assert response.status_code == 413
+    assert response.json()["error"]["code"] == "payload_too_large"
+
+
+def test_upload_waits_for_a_running_analysis(client):
+    hold = threading.Thread(target=lambda: (time.sleep(0.3), _LOCK.release()))
+    _LOCK.acquire()
+    hold.start()
+    response = upload(client, "cur.csv", (HEADER + cur_row(1)).encode())
+    hold.join()
+    assert response.status_code == 201
+    assert response.json()["analysis_run_id"] is not None

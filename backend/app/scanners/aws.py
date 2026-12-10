@@ -1,9 +1,9 @@
 """Read-only AWS scanner (R2.3, design sections 6.3 and 12.3).
 
 `collect(regions)` asks STS for the account, then reads each region with paginated
-Describe calls and one batch of CloudWatch `GetMetricData` queries. It returns records in
-the inventory shape (design section 6.3), so a scan and an inventory upload feed the rules
-the same way.
+Describe calls and CloudWatch `GetMetricData` queries (up to 500 per request). It returns
+records in the inventory shape (design section 6.3), so a scan and an inventory upload feed
+the rules the same way.
 
 Every call it makes is in `infra/terraform/policies/scanner-readonly.json`. It never writes.
 """
@@ -18,6 +18,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import boto3
+from botocore import xform_name
+from botocore.config import Config
 from botocore.exceptions import (
     BotoCoreError,
     ClientError,
@@ -37,7 +39,22 @@ IAM_PREFIX = {
     "sts": "sts",
 }
 ACCESS_DENIED = {"AccessDenied", "AccessDeniedException", "UnauthorizedOperation"}
-EXPIRED = {"ExpiredToken", "ExpiredTokenException", "RequestExpired", "InvalidClientTokenId"}
+BAD_CREDENTIALS = {
+    "ExpiredToken",
+    "ExpiredTokenException",
+    "RequestExpired",
+    "InvalidClientTokenId",
+    "AuthFailure",
+    "UnrecognizedClientException",
+    "SignatureDoesNotMatch",
+}
+# Standard retries back off on throttling. Short timeouts stop one slow endpoint from
+# holding the scan lock for minutes.
+CLIENT_CONFIG = Config(
+    retries={"mode": "standard", "max_attempts": 5}, connect_timeout=5, read_timeout=30
+)
+# Load balancer types the ELB rule covers (R2.3). Gateway load balancers are skipped.
+LOAD_BALANCER_TYPES = ("application", "network")
 # "User initiated (2026-10-01 12:00:00 GMT)" in StateTransitionReason. Some tools write UTC.
 STOPPED_AT = re.compile(r"\((\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (?:GMT|UTC)\)")
 METRIC_BATCH = 500  # the GetMetricData limit per request
@@ -49,6 +66,8 @@ class ScanError(Exception):
 
 @dataclass
 class ScanResult:
+    """The account the credentials belong to and every resource found in the regions."""
+
     account_id: str
     records: list[ResourceRecord]
 
@@ -62,8 +81,10 @@ def collect(
 ) -> ScanResult:
     """Read every supported resource in `regions`. Raises ScanError on any AWS failure."""
     session = session or boto3.Session()
-    with aws_errors("sts", "GetCallerIdentity", "global"):
-        account_id = session.client("sts").get_caller_identity()["Account"]
+    # The regional STS endpoint, so the scan stays inside the regions it was given.
+    sts = session.client("sts", region_name=regions[0], config=CLIENT_CONFIG)
+    with aws_errors("sts", "GetCallerIdentity", regions[0]):
+        account_id = sts.get_caller_identity()["Account"]
     records: list[ResourceRecord] = []
     for region in regions:
         records += RegionScan(session, account_id, region, now, lookback_days).collect()
@@ -87,8 +108,10 @@ def aws_errors(service: str, operation: str, region: str) -> Iterator[None]:
             raise ScanError(
                 f"AccessDenied: {action} in {region}. Add it to the CCO read-only policy."
             ) from error
-        if code in EXPIRED:
-            raise ScanError("The AWS credentials have expired. Sign in again.") from error
+        if code in BAD_CREDENTIALS:
+            raise ScanError(
+                "The AWS credentials are not valid or have expired. Sign in again."
+            ) from error
         message = error.response.get("Error", {}).get("Message", "")
         raise ScanError(f"{code} from {action} in {region}: {message}".strip()) from error
     except EndpointConnectionError as error:
@@ -124,11 +147,12 @@ class RegionScan:
         self.region = region
         self.now = now
         self.lookback_days = lookback_days
-        self.ec2 = session.client("ec2", region_name=region)
-        self.elbv2 = session.client("elbv2", region_name=region)
-        self.cloudwatch = session.client("cloudwatch", region_name=region)
+        self.ec2 = session.client("ec2", region_name=region, config=CLIENT_CONFIG)
+        self.elbv2 = session.client("elbv2", region_name=region, config=CLIENT_CONFIG)
+        self.cloudwatch = session.client("cloudwatch", region_name=region, config=CLIENT_CONFIG)
 
     def collect(self) -> list[ResourceRecord]:
+        """Every supported resource in the region, with metrics for instances and NAT gateways."""
         images = self._images()
         used_by: dict[str, list[str]] = defaultdict(list)
         for image in images:
@@ -146,7 +170,8 @@ class RegionScan:
         ]
 
     def _pages(self, client: Any, service: str, operation: str, **params: Any) -> Iterator[dict]:
-        method = re.sub(r"(?<!^)(?=[A-Z])", "_", operation).lower()
+        """Every response page of one operation, with AWS errors turned into ScanError."""
+        method = xform_name(operation)
         with aws_errors(service, operation, self.region):
             if client.can_paginate(method):
                 yield from client.get_paginator(method).paginate(**params)
@@ -294,6 +319,8 @@ class RegionScan:
         records = []
         for page in self._pages(self.elbv2, "elbv2", "DescribeLoadBalancers"):
             for lb in page["LoadBalancers"]:
+                if lb.get("Type") not in LOAD_BALANCER_TYPES:
+                    continue
                 arn = lb["LoadBalancerArn"]
                 records.append(
                     self._record(
@@ -364,17 +391,18 @@ class RegionScan:
         """Return the records with `metrics` from one GetMetricData batch (design section 8.3).
 
         Running instances get hourly CPU averages and daily network totals. NAT gateways get
-        the bytes they processed over the window. A resource with no data keeps empty metrics,
-        and the rules give it no finding.
+        the bytes they processed over the window: every byte that enters the gateway, from
+        the private side (BytesInFromSource) and from the internet (BytesInFromDestination).
+        A resource with no data keeps empty metrics, and the rules give it no finding.
         """
         queries: list[dict[str, Any]] = []
-        owners: dict[str, str] = {}  # query ID -> resource ID
+        owners: dict[str, tuple[str, str]] = {}  # query ID -> (resource ID, metric kind)
 
         def add(
             kind: str, record: ResourceRecord, namespace: str, metric: str, period: int, stat: str
         ) -> None:
             query_id = f"{kind}{len(queries)}"
-            owners[query_id] = record.resource_id
+            owners[query_id] = (record.resource_id, kind)
             dimension = "InstanceId" if namespace == "AWS/EC2" else "NatGatewayId"
             queries.append(
                 {
@@ -398,8 +426,8 @@ class RegionScan:
                 add("netin", record, "AWS/EC2", "NetworkIn", 86400, "Sum")
                 add("netout", record, "AWS/EC2", "NetworkOut", 86400, "Sum")
         for record in nat_gateways:
-            add("natout", record, "AWS/NATGateway", "BytesOutToDestination", 86400, "Sum")
-            add("natin", record, "AWS/NATGateway", "BytesInFromSource", 86400, "Sum")
+            add("natsrc", record, "AWS/NATGateway", "BytesInFromSource", 86400, "Sum")
+            add("natdst", record, "AWS/NATGateway", "BytesInFromDestination", 86400, "Sum")
         if not queries:
             return instances, nat_gateways
 
@@ -407,8 +435,8 @@ class RegionScan:
             lambda: defaultdict(list)
         )
         for query_id, values in self._metric_series(queries).items():
-            kind = query_id.rstrip("0123456789")
-            points[owners[query_id]][kind] += values
+            resource_id, kind = owners[query_id]
+            points[resource_id][kind] += values
 
         def measured(record: ResourceRecord) -> ResourceRecord:
             return replace(record, metrics=_summarize(points.get(record.resource_id, {})))
@@ -454,7 +482,7 @@ def _summarize(points: dict[str, list[tuple[datetime, float]]]) -> dict[str, Any
             "metric_days": len(days),
             "network_bytes_per_day": round(network / len(days)),
         }
-    nat = points.get("natout", []) + points.get("natin", [])
+    nat = points.get("natsrc", []) + points.get("natdst", [])
     if nat:
         metrics["bytes_processed_window"] = round(sum(v for _, v in nat))
     return metrics

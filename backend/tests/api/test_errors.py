@@ -66,3 +66,24 @@ def test_envelope_for_500_hides_the_cause(db_url):
         error = assert_envelope(client.get("/boom"), 500, "internal_error")
     assert "secret" not in error["message"]
     assert error["details"] is None
+
+
+def test_405_keeps_the_allow_header(client):
+    response = client.put("/api/v1/findings/1")
+    assert response.status_code == 405
+    assert response.json()["error"]["code"] == "method_not_allowed"
+    assert "GET" in response.headers["allow"]
+
+
+def test_openapi_documents_the_envelope_for_401_and_422():
+    from app.main import create_app as make
+
+    spec = make(Settings(database_url="sqlite://")).openapi()
+    assert "HTTPValidationError" not in spec["components"]["schemas"]
+    for path, operations in spec["paths"].items():
+        if not path.startswith("/api/v1"):
+            continue
+        for operation in operations.values():
+            for code in ("401", "422"):
+                schema = operation["responses"][code]["content"]["application/json"]["schema"]
+                assert schema == {"$ref": "#/components/schemas/ErrorOut"}, (path, code)

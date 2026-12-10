@@ -63,6 +63,15 @@ def db_url(tmp_path, migrated_template) -> Iterator[str]:
     yield f"sqlite:///{path}"
 
 
+@pytest.fixture(autouse=True)
+def isolated_settings(monkeypatch):
+    """Tests see only the settings they pass: no CCO_* variables from the shell, no .env file."""
+    for name in list(os.environ):
+        if name.startswith("CCO_") and name not in ("CCO_STATIC_DIR", "CCO_TEST_DATABASE_URL"):
+            monkeypatch.delenv(name)
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
+
+
 @pytest.fixture
 def settings(db_url) -> Settings:
     return Settings(database_url=db_url, demo_mode=True)

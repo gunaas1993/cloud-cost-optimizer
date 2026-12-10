@@ -3,6 +3,7 @@
 Unexpected errors become a 500 envelope in app.middleware, so the response keeps its request ID.
 """
 
+from collections.abc import Mapping
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -24,6 +25,12 @@ STATUS_CODES = {
 
 
 class AppError(Exception):
+    """A failure with an HTTP status and a stable error code for clients.
+
+    Subclasses set the status and a default code. Pass `code` to name a more specific
+    case, for example `Unprocessable(..., code="invalid_sort")`.
+    """
+
     status_code = 400
     code = "bad_request"
 
@@ -65,12 +72,21 @@ class Unavailable(AppError):
     code = "unavailable"
 
 
-def envelope(status: int, code: str, message: str, details: Any = None) -> JSONResponse:
+def envelope(
+    status: int,
+    code: str,
+    message: str,
+    details: Any = None,
+    headers: Mapping[str, str] | None = None,
+) -> JSONResponse:
+    """A JSON response holding the error envelope."""
     body = {"error": {"code": code, "message": message, "details": jsonable_encoder(details)}}
-    return JSONResponse(status_code=status, content=body)
+    return JSONResponse(status_code=status, content=body, headers=headers)
 
 
 def install_error_handlers(app: FastAPI) -> None:
+    """Turn AppError, request validation errors, and HTTP errors into the envelope."""
+
     @app.exception_handler(AppError)
     async def app_error(_request: Request, error: AppError) -> JSONResponse:
         return envelope(error.status_code, error.code, error.message, error.details)
@@ -86,4 +102,5 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_request: Request, error: StarletteHTTPException) -> JSONResponse:
         code = STATUS_CODES.get(error.status_code, "error")
-        return envelope(error.status_code, code, str(error.detail))
+        # Keep headers such as Allow on a 405.
+        return envelope(error.status_code, code, str(error.detail), headers=error.headers)

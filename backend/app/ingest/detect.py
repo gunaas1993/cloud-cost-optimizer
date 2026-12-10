@@ -9,6 +9,8 @@ SOURCE_TYPES = (*BILLING_SOURCE_TYPES, "inventory")
 
 
 class UnknownFormat(ValueError):
+    """No supported format matches the file; `headers` holds what the file has."""
+
     def __init__(self, headers: list[str]) -> None:
         super().__init__("No supported format matches the file's header row.")
         self.headers = headers

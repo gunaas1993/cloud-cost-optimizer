@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # NoDecode lets the validator below accept "a,b" as well as a JSON list.
@@ -13,13 +13,16 @@ StrList = Annotated[list[str], NoDecode]
 
 
 class Settings(BaseSettings):
+    """Every setting, read from CCO_* environment variables or a .env file (design 17)."""
+
     model_config = SettingsConfigDict(env_prefix="CCO_", env_file=".env", extra="ignore")
 
     database_url: str = "sqlite:///./cco.db"
     demo_mode: bool = False
-    api_key: str = ""
+    api_key: SecretStr = SecretStr("")
     cors_origins: StrList = Field(default_factory=lambda: ["http://localhost:5173"])
     max_upload_mb: int = 50
+    max_uncompressed_mb: int = Field(1024, ge=1)
     scan_regions: StrList = Field(default_factory=lambda: ["eu-north-1"])
     log_level: str = "INFO"
     static_dir: str = str(Path(__file__).resolve().parents[2] / "frontend" / "dist")
@@ -50,4 +53,5 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    """The settings from the environment, read once per process."""
     return Settings()

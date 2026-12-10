@@ -139,10 +139,15 @@ def test_load_balancer_counts_healthy_targets(aws):
         Port=80,
         DefaultActions=[{"Type": "forward", "TargetGroupArn": group["TargetGroupArn"]}],
     )
+    gateway = elbv2.create_load_balancer(Name="inspection", Subnets=subnets, Type="gateway")[
+        "LoadBalancers"
+    ][0]["LoadBalancerArn"]
     result = collect([REGION], now=NOW, session=aws)
-    lb = by_type(result.records, "load_balancer")[arn]
+    load_balancers = by_type(result.records, "load_balancer")
+    lb = load_balancers[arn]
     assert lb.name == "staging-web"
     assert lb.attributes == {"type": "application", "healthy_target_count": 0, "arn": arn}
+    assert gateway not in load_balancers  # the ELB rule covers ALB and NLB only (R2.3)
 
 
 def test_nat_gateway_is_collected(aws):
@@ -203,8 +208,8 @@ def test_summarize_network_and_nat_bytes():
             "cpu": [(day, 4.0), (day + timedelta(days=1), 6.0)],
             "netin": [(day, 1000.0)],
             "netout": [(day, 3000.0)],
-            "natout": [(day, 5.0)],
-            "natin": [(day, 7.0)],
+            "natsrc": [(day, 5.0)],
+            "natdst": [(day, 7.0)],
         }
     )
     assert metrics == {
@@ -232,7 +237,14 @@ def client_error(code, operation="DescribeVolumes"):
             client_error("AccessDeniedException"),
             "AccessDenied: ec2:DescribeVolumes in eu-north-1. Add it to the CCO read-only policy.",
         ),
-        (client_error("ExpiredToken"), "The AWS credentials have expired. Sign in again."),
+        (
+            client_error("ExpiredToken"),
+            "The AWS credentials are not valid or have expired. Sign in again.",
+        ),
+        (
+            client_error("InvalidClientTokenId"),
+            "The AWS credentials are not valid or have expired. Sign in again.",
+        ),
         (client_error("Throttling"), "Throttling from ec2:DescribeVolumes in eu-north-1: nope"),
         (NoCredentialsError(), "No usable AWS credentials."),
         (

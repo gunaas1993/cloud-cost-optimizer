@@ -26,12 +26,15 @@ def seed(
     samples_dir: Path,
     max_upload_mb: int = 50,
 ) -> AnalysisRun:
-    """Load one billing file per provider and both inventories, then run one analysis."""
+    """Load one billing file per provider and both inventories, then run one analysis.
+
+    Every file is checked first, so a missing sample stores nothing. Raises NotFound.
+    """
+    paths = [samples_dir / name for name in DEMO_FILES]
+    if missing := [path.name for path in paths if not path.is_file()]:
+        raise NotFound(f"Sample files missing from {samples_dir}: {', '.join(missing)}.")
     service = IngestionService(session, analysis, clock, max_upload_mb)
-    for name in DEMO_FILES:
-        path = samples_dir / name
-        if not path.is_file():
-            raise NotFound(f"Sample file {name} is missing from {samples_dir}.")
+    for path in paths:
         with path.open("rb") as handle:
-            service.ingest(handle, name, force=True, auto_analyze=False)
-    return analysis.run("demo")
+            service.ingest(handle, path.name, force=True, auto_analyze=False)
+    return analysis.run("demo", wait_seconds=60)

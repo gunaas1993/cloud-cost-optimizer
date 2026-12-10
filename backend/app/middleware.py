@@ -1,8 +1,9 @@
-"""Request ID, request log line, and the 500 envelope (R6.2, R6.6, N6).
+"""Request ID, request log line, the 500 envelope, and the upload size check (R6.2, R6.6, N6).
 
-This is plain ASGI middleware, the outermost layer the app adds. It catches unexpected
-errors itself so a 500 response carries the request ID too: Starlette's own
-`Exception` handler runs outside every middleware, so its responses never pass through here.
+These are plain ASGI middleware. RequestContextMiddleware is the outermost layer the app
+adds. It catches unexpected errors itself so a 500 response carries the request ID too:
+Starlette's own `Exception` handler runs outside every middleware, so its responses never
+pass through here.
 """
 
 import logging
@@ -35,6 +36,8 @@ class RequestIdFilter(logging.Filter):
 
 
 class RequestContextMiddleware:
+    """Sets the request ID, logs one line per request, and turns crashes into a 500 envelope."""
+
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
@@ -48,6 +51,21 @@ class RequestContextMiddleware:
         started = perf_counter()
         status = 500
         response_started = False
+        logged = False
+
+        def log_request() -> None:
+            nonlocal logged
+            if not logged:
+                logged = True
+                access_log.info(
+                    "request",
+                    extra={
+                        "method": scope["method"],
+                        "path": scope["path"],
+                        "status": status,
+                        "duration_ms": round((perf_counter() - started) * 1000, 1),
+                    },
+                )
 
         async def send_with_id(message: Message) -> None:
             nonlocal status, response_started
@@ -56,6 +74,9 @@ class RequestContextMiddleware:
                 response_started = True
                 MutableHeaders(scope=message)[HEADER] = request_id
             await send(message)
+            if message["type"] == "http.response.body" and not message.get("more_body", False):
+                # Log when the client has the response, before any background task runs.
+                log_request()
 
         try:
             await self.app(scope, receive, send_with_id)
@@ -66,13 +87,34 @@ class RequestContextMiddleware:
             response = envelope(500, "internal_error", "An unexpected error occurred.")
             await response(scope, receive, send_with_id)
         finally:
-            access_log.info(
-                "request",
-                extra={
-                    "method": scope["method"],
-                    "path": scope["path"],
-                    "status": status,
-                    "duration_ms": round((perf_counter() - started) * 1000, 1),
-                },
-            )
+            log_request()
             request_id_var.reset(token)
+
+
+class UploadSizeLimitMiddleware:
+    """Rejects an upload with 413 from its Content-Length, before the body is read.
+
+    The ingestion service still counts bytes, for uploads sent without a Content-Length.
+    """
+
+    # Room for the multipart boundaries and form fields around the file.
+    MULTIPART_OVERHEAD = 1024 * 1024
+
+    def __init__(self, app: ASGIApp, path: str, max_bytes: int) -> None:
+        self.app = app
+        self.path = path
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["method"] == "POST" and scope["path"] == self.path:
+            length = dict(scope["headers"]).get(b"content-length", b"")
+            if length.isdigit() and int(length) > self.max_bytes + self.MULTIPART_OVERHEAD:
+                response = envelope(
+                    413,
+                    "payload_too_large",
+                    f"The file is larger than {self.max_bytes // (1024 * 1024)} MB.",
+                    {"max_bytes": self.max_bytes},
+                )
+                await response(scope, receive, send)
+                return
+        await self.app(scope, receive, send)

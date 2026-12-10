@@ -96,6 +96,26 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -115,16 +135,6 @@
               }
             },
             "description": "Request Entity Too Large"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
           }
         }
       },
@@ -146,6 +156,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 100000,
               "minimum": 1,
               "default": 1,
               "title": "Page"
@@ -175,15 +186,25 @@
               }
             }
           },
-          "422": {
-            "description": "Validation Error",
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
           }
         }
       }
@@ -222,6 +243,26 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -231,16 +272,6 @@
               }
             },
             "description": "Not Found"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       },
@@ -270,6 +301,26 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -279,16 +330,6 @@
               }
             },
             "description": "Not Found"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       }
@@ -318,6 +359,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ScanOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -359,6 +410,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 100000,
               "minimum": 1,
               "default": 1,
               "title": "Page"
@@ -388,15 +440,25 @@
               }
             }
           },
-          "422": {
-            "description": "Validation Error",
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
           }
         }
       }
@@ -435,6 +497,26 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -444,16 +526,6 @@
               }
             },
             "description": "Not Found"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       }
@@ -480,6 +552,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
           },
           "409": {
             "content": {
@@ -511,6 +603,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 100000,
               "minimum": 1,
               "default": 1,
               "title": "Page"
@@ -540,15 +633,25 @@
               }
             }
           },
-          "422": {
-            "description": "Validation Error",
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
           }
         }
       }
@@ -704,11 +807,11 @@
             "required": false,
             "schema": {
               "type": "string",
-              "description": "One of first_seen_at, last_seen_at, monthly_cost, provider, region, resource_id, rule_id, status; prefix '-' for descending",
+              "description": "One of first_seen_at, last_seen_at, monthly_cost, provider, region, resource_id, rule_id, severity, status; prefix '-' for descending",
               "default": "-monthly_cost",
               "title": "Sort"
             },
-            "description": "One of first_seen_at, last_seen_at, monthly_cost, provider, region, resource_id, rule_id, status; prefix '-' for descending"
+            "description": "One of first_seen_at, last_seen_at, monthly_cost, provider, region, resource_id, rule_id, severity, status; prefix '-' for descending"
           },
           {
             "name": "page",
@@ -716,6 +819,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 100000,
               "minimum": 1,
               "default": 1,
               "title": "Page"
@@ -744,6 +848,16 @@
                 }
               }
             }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
           },
           "422": {
             "content": {
@@ -792,6 +906,26 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -801,16 +935,6 @@
               }
             },
             "description": "Not Found"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       },
@@ -857,7 +981,7 @@
               }
             }
           },
-          "404": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -865,7 +989,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Unauthorized"
           },
           "422": {
             "content": {
@@ -876,6 +1000,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         }
       }
@@ -915,6 +1049,26 @@
               }
             }
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -924,16 +1078,6 @@
               }
             },
             "description": "Not Found"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       }
@@ -956,6 +1100,26 @@
                   },
                   "type": "array",
                   "title": "Response List Rules Api V1 Rules Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -982,6 +1146,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -1042,15 +1226,25 @@
               }
             }
           },
-          "422": {
-            "description": "Validation Error",
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
-            }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
           }
         }
       }
@@ -1088,10 +1282,20 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Unprocessable Entity",
             "content": {
-              "text/plain": {
+              "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorOut"
                 }
@@ -1123,6 +1327,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1147,6 +1371,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AnalysisRunOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -1285,7 +1529,8 @@
           "started_at",
           "finished_at"
         ],
-        "title": "AnalysisRunOut"
+        "title": "AnalysisRunOut",
+        "description": "One analysis run: what triggered it and how findings and waste changed."
       },
       "Body_create_ingestion_api_v1_ingestions_post": {
         "properties": {
@@ -1341,7 +1586,8 @@
           "monthly_cost",
           "count"
         ],
-        "title": "BreakdownItem"
+        "title": "BreakdownItem",
+        "description": "Open waste for one category, provider, region, or account."
       },
       "CostTrendOut": {
         "properties": {
@@ -1362,7 +1608,8 @@
           "group_by",
           "points"
         ],
-        "title": "CostTrendOut"
+        "title": "CostTrendOut",
+        "description": "Daily billed usage cost, grouped by service."
       },
       "ErrorBody": {
         "properties": {
@@ -1383,7 +1630,8 @@
           "code",
           "message"
         ],
-        "title": "ErrorBody"
+        "title": "ErrorBody",
+        "description": "The fields of an error: a stable code, a message for people, and details."
       },
       "ErrorOut": {
         "properties": {
@@ -1395,7 +1643,8 @@
         "required": [
           "error"
         ],
-        "title": "ErrorOut"
+        "title": "ErrorOut",
+        "description": "The error envelope every failed request returns (R6.2)."
       },
       "EvidenceOut": {
         "properties": {
@@ -1413,7 +1662,8 @@
           "label",
           "value"
         ],
-        "title": "EvidenceOut"
+        "title": "EvidenceOut",
+        "description": "One fact that supports a finding, as a label and a value."
       },
       "FindingOut": {
         "properties": {
@@ -1571,7 +1821,8 @@
           "last_seen_at",
           "resolved_at"
         ],
-        "title": "FindingOut"
+        "title": "FindingOut",
+        "description": "A waste finding: the resource, its monthly cost, evidence, and status."
       },
       "FindingPatch": {
         "properties": {
@@ -1601,20 +1852,8 @@
         "required": [
           "status"
         ],
-        "title": "FindingPatch"
-      },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "type": "array",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "title": "HTTPValidationError"
+        "title": "FindingPatch",
+        "description": "A status change. Suppressing needs a reason."
       },
       "IngestionOut": {
         "properties": {
@@ -1725,7 +1964,8 @@
           "sha256",
           "created_at"
         ],
-        "title": "IngestionOut"
+        "title": "IngestionOut",
+        "description": "An uploaded file: format, row counts, error samples, and period covered."
       },
       "MetaOut": {
         "properties": {
@@ -1769,7 +2009,8 @@
           "max_upload_mb",
           "scan_regions"
         ],
-        "title": "MetaOut"
+        "title": "MetaOut",
+        "description": "Server facts the dashboard reads at startup."
       },
       "Page_AnalysisRunOut_": {
         "properties": {
@@ -1911,7 +2152,8 @@
         "required": [
           "finding_ids"
         ],
-        "title": "PlanRequest"
+        "title": "PlanRequest",
+        "description": "The findings to put in one remediation script."
       },
       "ReadyOut": {
         "properties": {
@@ -1925,7 +2167,8 @@
         "required": [
           "status"
         ],
-        "title": "ReadyOut"
+        "title": "ReadyOut",
+        "description": "The readiness check result."
       },
       "RemediationOut": {
         "properties": {
@@ -2003,7 +2246,8 @@
           "rollback",
           "notes"
         ],
-        "title": "RemediationOut"
+        "title": "RemediationOut",
+        "description": "Remediation for a finding: steps, risk, reversibility, and rollback."
       },
       "RowErrorOut": {
         "properties": {
@@ -2021,7 +2265,8 @@
           "row",
           "reason"
         ],
-        "title": "RowErrorOut"
+        "title": "RowErrorOut",
+        "description": "A rejected row: its line number and the reason."
       },
       "RuleOut": {
         "properties": {
@@ -2090,7 +2335,8 @@
           "enabled",
           "open_findings"
         ],
-        "title": "RuleOut"
+        "title": "RuleOut",
+        "description": "A detection rule with the thresholds in effect and its open findings."
       },
       "ScanOut": {
         "properties": {
@@ -2182,7 +2428,8 @@
           "started_at",
           "finished_at"
         ],
-        "title": "ScanOut"
+        "title": "ScanOut",
+        "description": "A live AWS scan: its status, resource count, and error."
       },
       "ScanRequest": {
         "properties": {
@@ -2205,7 +2452,8 @@
         "required": [
           "regions"
         ],
-        "title": "ScanRequest"
+        "title": "ScanRequest",
+        "description": "The AWS regions to scan."
       },
       "StepOut": {
         "properties": {
@@ -2272,7 +2520,8 @@
           "description",
           "cli"
         ],
-        "title": "StepOut"
+        "title": "StepOut",
+        "description": "One remediation step: a command with its dry run and SDK equivalent."
       },
       "SummaryOut": {
         "properties": {
@@ -2364,7 +2613,8 @@
           "top_findings",
           "last_analysis"
         ],
-        "title": "SummaryOut"
+        "title": "SummaryOut",
+        "description": "Overview KPIs, waste breakdowns, and the costliest open findings."
       },
       "TrendPoint": {
         "properties": {
@@ -2389,47 +2639,8 @@
           "key",
           "cost"
         ],
-        "title": "TrendPoint"
-      },
-      "ValidationError": {
-        "properties": {
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Location"
-          },
-          "msg": {
-            "type": "string",
-            "title": "Message"
-          },
-          "type": {
-            "type": "string",
-            "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
-          }
-        },
-        "type": "object",
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError"
+        "title": "TrendPoint",
+        "description": "Billed usage cost for one day and one service."
       }
     },
     "securitySchemes": {

@@ -127,6 +127,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=ROOT / "docs" / "screenshots")
     parser.add_argument("--headed", action="store_true", help="show the browser window")
     args = parser.parse_args()
+    args.out = args.out.resolve()  # a relative --out must still print relative to the repo
     if not (DIST / "index.html").is_file():
         sys.exit("Build the dashboard first: cd frontend && npm run build")
     args.out.mkdir(parents=True, exist_ok=True)

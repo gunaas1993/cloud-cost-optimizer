@@ -4,19 +4,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Form, Response, UploadFile, status
 
-from app.api.deps import AnalysisDep, ClockDep, PagingDep, SessionDep, SettingsDep
+from app.api.deps import IngestionDep, PagingDep
 from app.ingest.detect import SOURCE_TYPES
 from app.models import Ingestion
 from app.schemas import ErrorOut, IngestionOut, Page
-from app.services.ingestion import IngestionService
 
 router = APIRouter(prefix="/ingestions", tags=["ingestions"])
-
-ERRORS = {409: {"model": ErrorOut}, 413: {"model": ErrorOut}, 422: {"model": ErrorOut}}
-
-
-def _service(session, analysis, clock, settings) -> IngestionService:
-    return IngestionService(session, analysis, clock, settings.max_upload_mb)
 
 
 def _out(ingestion: Ingestion, run_id: int | None) -> IngestionOut:
@@ -29,7 +22,7 @@ def _out(ingestion: Ingestion, run_id: int | None) -> IngestionOut:
     "",
     status_code=status.HTTP_201_CREATED,
     response_model=IngestionOut,
-    responses=ERRORS,
+    responses={409: {"model": ErrorOut}, 413: {"model": ErrorOut}},
     summary="Upload a billing export or an inventory file",
     description=(
         "Multipart upload. The format is detected from the header row or JSON keys unless "
@@ -38,28 +31,19 @@ def _out(ingestion: Ingestion, run_id: int | None) -> IngestionOut:
     ),
 )
 def create_ingestion(
-    session: SessionDep,
-    analysis: AnalysisDep,
-    clock: ClockDep,
-    settings: SettingsDep,
+    service: IngestionDep,
     file: Annotated[UploadFile, File(description="CSV, JSON, or gzip-compressed file")],
     source_type: Annotated[str | None, Form()] = None,
     force: Annotated[bool, Form()] = False,
 ) -> IngestionOut:
-    service = _service(session, analysis, clock, settings)
-    ingestion = service.ingest(file.file, file.filename or "upload", source_type or None, force)
-    return _out(ingestion, service.latest_run_ids([ingestion.id]).get(ingestion.id))
+    ingestion, run_id = service.ingest(
+        file.file, file.filename or "upload", source_type or None, force
+    )
+    return _out(ingestion, run_id)
 
 
 @router.get("", response_model=Page[IngestionOut], summary="List ingestions, newest first")
-def list_ingestions(
-    session: SessionDep,
-    analysis: AnalysisDep,
-    clock: ClockDep,
-    settings: SettingsDep,
-    paging: PagingDep,
-) -> Page[IngestionOut]:
-    service = _service(session, analysis, clock, settings)
+def list_ingestions(service: IngestionDep, paging: PagingDep) -> Page[IngestionOut]:
     items, total = service.list_page(paging.page, paging.page_size)
     runs = service.latest_run_ids([i.id for i in items])
     return Page[IngestionOut](
@@ -76,14 +60,7 @@ def list_ingestions(
     responses={404: {"model": ErrorOut}},
     summary="Get one ingestion",
 )
-def get_ingestion(
-    ingestion_id: int,
-    session: SessionDep,
-    analysis: AnalysisDep,
-    clock: ClockDep,
-    settings: SettingsDep,
-) -> IngestionOut:
-    service = _service(session, analysis, clock, settings)
+def get_ingestion(ingestion_id: int, service: IngestionDep) -> IngestionOut:
     ingestion = service.get(ingestion_id)
     return _out(ingestion, service.latest_run_ids([ingestion.id]).get(ingestion.id))
 
@@ -94,12 +71,6 @@ def get_ingestion(
     responses={404: {"model": ErrorOut}},
     summary="Delete an ingestion with its rows, then re-run analysis",
 )
-def delete_ingestion(
-    ingestion_id: int,
-    session: SessionDep,
-    analysis: AnalysisDep,
-    clock: ClockDep,
-    settings: SettingsDep,
-) -> Response:
-    _service(session, analysis, clock, settings).delete(ingestion_id)
+def delete_ingestion(ingestion_id: int, service: IngestionDep) -> Response:
+    service.delete(ingestion_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

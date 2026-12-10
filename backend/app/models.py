@@ -22,7 +22,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 class UTCDateTime(TypeDecorator[datetime]):
-    """Stores naive UTC and always returns an aware UTC datetime, on SQLite and PostgreSQL."""
+    """Accepts only aware datetimes and stores them as UTC: naive on SQLite, timestamptz on
+    PostgreSQL. Always returns an aware UTC datetime."""
 
     impl = DateTime(timezone=True)
     cache_ok = True
@@ -45,14 +46,17 @@ JSONType = JSON().with_variant(JSONB(), "postgresql")
 
 
 def utcnow() -> datetime:
+    """The current time in UTC, the default for created_at columns."""
     return datetime.now(UTC)
 
 
 class Base(DeclarativeBase):
-    pass
+    """Base class of every table."""
 
 
 class Ingestion(Base):
+    """One uploaded file: its format, row counts, error samples, and period."""
+
     __tablename__ = "ingestion"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -71,6 +75,8 @@ class Ingestion(Base):
 
 
 class CostLineItem(Base):
+    """One normalized billing row from an ingestion (design 6.2)."""
+
     __tablename__ = "cost_line_item"
     __table_args__ = (
         Index("ix_cost_line_item_resource_key", "resource_key"),
@@ -99,6 +105,8 @@ class CostLineItem(Base):
 
 
 class Scan(Base):
+    """One live AWS scan and its outcome."""
+
     __tablename__ = "scan"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -113,6 +121,8 @@ class Scan(Base):
 
 
 class Resource(Base):
+    """One resource from an inventory upload or a scan; `gone` once it disappears."""
+
     __tablename__ = "resource"
     __table_args__ = (
         UniqueConstraint("provider", "account_id", "resource_key", name="uq_resource_key"),
@@ -145,6 +155,8 @@ class Resource(Base):
 
 
 class AnalysisRun(Base):
+    """One analysis run, with the finding counts and waste totals it produced."""
+
     __tablename__ = "analysis_run"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -166,6 +178,8 @@ class AnalysisRun(Base):
 
 
 class Finding(Base):
+    """One waste finding, keyed by fingerprint, with its cost, evidence, and status."""
+
     __tablename__ = "finding"
     __table_args__ = (
         Index("ix_finding_status_cost", "status", "monthly_cost"),

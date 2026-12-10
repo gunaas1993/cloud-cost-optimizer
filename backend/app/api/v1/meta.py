@@ -23,7 +23,7 @@ def get_meta(settings: SettingsDep) -> MetaOut:
     return MetaOut(
         version=__version__,
         demo_mode=settings.demo_mode,
-        api_key_required=bool(settings.api_key),
+        api_key_required=bool(settings.api_key.get_secret_value()),
         source_types=list(SOURCE_TYPES),
         max_upload_mb=settings.max_upload_mb,
         scan_regions=settings.scan_regions,

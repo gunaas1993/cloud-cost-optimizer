@@ -18,6 +18,7 @@ from app.rules.aws import eip_alternate_keys
 from app.rules.base import FindingDraft
 from app.rules.context import CostIndex, RuleContext, RuleThresholds
 from app.rules.registry import evaluate_all
+from app.services.pagination import page_of
 
 logger = logging.getLogger("cco.analysis")
 
@@ -29,10 +30,14 @@ COUNTED_AS_WASTE = ("open", "acknowledged")
 
 
 class AnalysisInProgress(Conflict):
+    """Another analysis run holds the lock (409 analysis_in_progress)."""
+
     code = "analysis_in_progress"
 
 
 class AnalysisService:
+    """Runs the rules over the stored data and keeps findings up to date (design 8.2)."""
+
     def __init__(
         self,
         session_factory: sessionmaker[Session],
@@ -44,14 +49,35 @@ class AnalysisService:
         self.thresholds = thresholds or RuleThresholds()
 
     def run(
-        self, trigger: str, ingestion_id: int | None = None, scan_id: int | None = None
+        self,
+        trigger: str,
+        ingestion_id: int | None = None,
+        scan_id: int | None = None,
+        *,
+        wait_seconds: float = 0,
     ) -> AnalysisRun:
-        if not _LOCK.acquire(blocking=False):
+        """Evaluate every enabled rule and update findings in one transaction.
+
+        Only one run happens at a time. A caller can wait up to `wait_seconds` for a running
+        one to finish; without a wait, or when the wait runs out, this raises
+        AnalysisInProgress. A rule or database error is not raised: the run is stored and
+        returned with status `failed`.
+        """
+        acquired = _LOCK.acquire(timeout=wait_seconds) if wait_seconds > 0 else _LOCK.acquire(False)
+        if not acquired:
             raise AnalysisInProgress("Another analysis run is in progress.")
         try:
             return self._run(trigger, ingestion_id, scan_id)
         finally:
             _LOCK.release()
+
+    def list_runs(self, page: int, page_size: int) -> tuple[list[AnalysisRun], int]:
+        """One page of analysis runs, newest first, and the total count."""
+        with self.session_factory() as session:
+            stmt = select(AnalysisRun).order_by(
+                AnalysisRun.started_at.desc(), AnalysisRun.id.desc()
+            )
+            return page_of(session, stmt, page, page_size)
 
     def _run(self, trigger: str, ingestion_id: int | None, scan_id: int | None) -> AnalysisRun:
         started = self.clock()

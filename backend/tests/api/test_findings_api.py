@@ -63,11 +63,30 @@ def test_each_sort_key(seeded, sort):
     assert values == sorted(values, reverse=sort.startswith("-"))
 
 
+def test_severity_sorts_by_monthly_cost(seeded):
+    """Severity is a step function of cost (R4.5), so the Severity column sorts by cost."""
+    page = items(seeded, sort="-severity", page_size=200)
+    costs = [Decimal(i["monthly_cost"]) for i in page["items"]]
+    assert costs == sorted(costs, reverse=True)
+    ranks = {"high": 3, "medium": 2, "low": 1}
+    severities = [ranks[i["severity"]] for i in page["items"]]
+    assert severities == sorted(severities, reverse=True)
+
+
+def test_search_text_is_matched_literally(seeded):
+    assert items(seeded, q="%")["total"] == 0
+    assert items(seeded, q="_")["total"] == 0
+    assert items(seeded, q="VOL-0A1B")["total"] == 1
+
+
 def test_bad_sort_and_paging_limits(seeded):
-    bad = seeded.get(F, params={"sort": "severity"})
+    bad = seeded.get(F, params={"sort": "colour"})
     assert bad.status_code == 422
     assert bad.json()["error"]["code"] == "invalid_sort"
     assert seeded.get(F, params={"page_size": 201}).status_code == 422
+    huge = seeded.get(F, params={"page": 10**20})
+    assert huge.status_code == 422
+    assert huge.json()["error"]["code"] == "validation_error"
     assert seeded.get(F, params={"status": "deleted"}).status_code == 422
     first = items(seeded, page=1, page_size=5)
     last = items(seeded, page=4, page_size=5)

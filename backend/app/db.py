@@ -22,6 +22,7 @@ def normalize_url(url: str) -> str:
 
 
 def make_engine(url: str) -> Engine:
+    """An engine for the URL. SQLite gets foreign keys and WAL mode, so reads never block writes."""
     url = normalize_url(url)
     if url.startswith("sqlite"):
         engine = create_engine(url, connect_args={"check_same_thread": False})
@@ -38,10 +39,12 @@ def make_engine(url: str) -> Engine:
 
 
 def make_sessionmaker(engine: Engine) -> sessionmaker[Session]:
+    """Sessions whose objects stay readable after commit, for returning them to routers."""
     return sessionmaker(bind=engine, expire_on_commit=False)
 
 
 def alembic_config(url: str) -> Config:
+    """Alembic settings for this database, without an alembic.ini file."""
     config = Config()
     config.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
     config.set_main_option("sqlalchemy.url", normalize_url(url).replace("%", "%%"))
@@ -49,6 +52,7 @@ def alembic_config(url: str) -> Config:
 
 
 def run_migrations(url: str) -> None:
+    """Upgrade the database to the newest migration."""
     command.upgrade(alembic_config(url), "head")
 
 

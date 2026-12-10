@@ -10,7 +10,6 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
-import app.models
 from alembic import op
 
 revision: str = "0001"
@@ -37,9 +36,9 @@ def upgrade() -> None:
             sa.JSON().with_variant(postgresql.JSONB(astext_type=sa.Text()), "postgresql"),
             nullable=False,
         ),
-        sa.Column("period_start", app.models.UTCDateTime(timezone=True), nullable=True),
-        sa.Column("period_end", app.models.UTCDateTime(timezone=True), nullable=True),
-        sa.Column("created_at", app.models.UTCDateTime(timezone=True), nullable=False),
+        sa.Column("period_start", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("period_end", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("sha256"),
     )
@@ -56,8 +55,8 @@ def upgrade() -> None:
         sa.Column("status", sa.String(length=16), nullable=False),
         sa.Column("resources_found", sa.Integer(), nullable=False),
         sa.Column("error", sa.Text(), nullable=True),
-        sa.Column("started_at", app.models.UTCDateTime(timezone=True), nullable=True),
-        sa.Column("finished_at", app.models.UTCDateTime(timezone=True), nullable=True),
+        sa.Column("started_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_table(
@@ -78,8 +77,8 @@ def upgrade() -> None:
             sa.JSON().with_variant(postgresql.JSONB(astext_type=sa.Text()), "postgresql"),
             nullable=False,
         ),
-        sa.Column("started_at", app.models.UTCDateTime(timezone=True), nullable=False),
-        sa.Column("finished_at", app.models.UTCDateTime(timezone=True), nullable=True),
+        sa.Column("started_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["ingestion_id"], ["ingestion.id"], ondelete="SET NULL"),
         sa.ForeignKeyConstraint(["scan_id"], ["scan.id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id"),
@@ -95,8 +94,8 @@ def upgrade() -> None:
         sa.Column("ingestion_id", sa.Integer(), nullable=False),
         sa.Column("provider", sa.String(length=16), nullable=False),
         sa.Column("account_id", sa.String(length=64), nullable=False),
-        sa.Column("usage_start", app.models.UTCDateTime(timezone=True), nullable=False),
-        sa.Column("usage_end", app.models.UTCDateTime(timezone=True), nullable=False),
+        sa.Column("usage_start", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("usage_end", sa.DateTime(timezone=True), nullable=False),
         sa.Column("service", sa.String(length=128), nullable=False),
         sa.Column("usage_type", sa.String(length=255), nullable=False),
         sa.Column("resource_id", sa.String(length=512), nullable=True),
@@ -135,7 +134,7 @@ def upgrade() -> None:
         sa.Column("state", sa.String(length=64), nullable=True),
         sa.Column("attached_to", sa.String(length=512), nullable=True),
         sa.Column("size_gb", sa.Integer(), nullable=True),
-        sa.Column("created_at", app.models.UTCDateTime(timezone=True), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
             "attributes",
             sa.JSON().with_variant(postgresql.JSONB(astext_type=sa.Text()), "postgresql"),
@@ -154,8 +153,8 @@ def upgrade() -> None:
         sa.Column("source", sa.String(length=16), nullable=False),
         sa.Column("ingestion_id", sa.Integer(), nullable=True),
         sa.Column("scan_id", sa.Integer(), nullable=True),
-        sa.Column("first_seen_at", app.models.UTCDateTime(timezone=True), nullable=False),
-        sa.Column("last_seen_at", app.models.UTCDateTime(timezone=True), nullable=False),
+        sa.Column("first_seen_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("last_seen_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("gone", sa.Boolean(), nullable=False),
         sa.ForeignKeyConstraint(["ingestion_id"], ["ingestion.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["scan_id"], ["scan.id"], ondelete="SET NULL"),
@@ -194,9 +193,9 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("recommended_action", sa.String(length=255), nullable=False),
-        sa.Column("first_seen_at", app.models.UTCDateTime(timezone=True), nullable=False),
-        sa.Column("last_seen_at", app.models.UTCDateTime(timezone=True), nullable=False),
-        sa.Column("resolved_at", app.models.UTCDateTime(timezone=True), nullable=True),
+        sa.Column("first_seen_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("last_seen_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("resolved_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("last_run_id", sa.Integer(), nullable=True),
         sa.ForeignKeyConstraint(["last_run_id"], ["analysis_run.id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id"),

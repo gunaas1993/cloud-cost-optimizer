@@ -13,7 +13,6 @@ router = APIRouter(prefix="/scans", tags=["scans"])
     "/aws",
     status_code=status.HTTP_202_ACCEPTED,
     response_model=ScanOut,
-    responses={422: {"model": ErrorOut}},
     summary="Start a read-only scan of the given AWS regions",
     description=(
         "Returns at once with a queued scan. Poll GET /scans/{id} until the status is "

@@ -929,9 +929,10 @@ sequenceDiagram
   participant K as ingest.keys
   participant DB as Database
   participant A as AnalysisService
+  Note over R: Middleware returns 413 at once when Content-Length is over the limit
   R->>S: ingest(upload, source_type, force)
   S->>S: Stream to a temp file, count bytes, compute SHA-256
-  break Size over CCO_MAX_UPLOAD_MB
+  break Size over CCO_MAX_UPLOAD_MB, or a gzip file unpacks past CCO_MAX_UNCOMPRESSED_MB
     S-->>R: PayloadTooLarge, HTTP 413
   end
   S->>DB: SELECT ingestion WHERE sha256 matches
@@ -971,7 +972,7 @@ With `force=true`, the new upload replaces the earlier one in one transaction. I
 
 After a billing ingestion succeeds, the service deletes earlier cost rows for the same provider and account inside the new file's period. The newest upload wins, so a re-delivered month, or the same costs in a second format, is never counted twice.
 
-An inventory upload takes the same path with two differences: `ingest.inventory` parses the file, and the service upserts `resource` rows by (`provider`, `account_id`, `resource_key`) instead of inserting `cost_line_item` rows. The file is a full snapshot of each account it lists: uploaded resources of those accounts that it leaves out are marked `gone`, as a scan does.
+An inventory upload takes the same path with two differences: `ingest.inventory` parses the file, and the service upserts `resource` rows by (`provider`, `account_id`, `resource_key`) instead of inserting `cost_line_item` rows. The file is a full snapshot of each account it lists: uploaded resources of those accounts that it leaves out are marked `gone`, as a scan does. A rejected row still names a resource that exists, so it does not mark that resource `gone`. A file with no valid row, an empty `resources` list included, is rejected with 422 `no_valid_rows` (R1.6) and changes no resource.
 
 `IngestionService.ingest` has an `auto_analyze` flag (default `true`). The demo seed sets it to `false` for each sample file and runs one analysis at the end.
 
@@ -1579,7 +1580,7 @@ All paths are under `/api/v1` unless shown otherwise.
 | `GET /scans` and `GET /scans/{id}` | Scan status | 200 | 404 |
 | `POST /analyses` | Run analysis now | 201 `AnalysisRunOut` | 409 if a run is in progress |
 | `GET /analyses` | Run history | 200 page | none |
-| `GET /findings` | Query: `provider`, `rule_id`, `status` (repeatable), `region`, `account_id`, `min_cost`, `q` (resource ID or name contains), `sort` (e.g. `-monthly_cost`), `page`, `page_size` | 200 page of `FindingOut` | 422 |
+| `GET /findings` | Query: `provider`, `rule_id`, `status` (repeatable), `region`, `account_id`, `min_cost`, `q` (resource ID or name contains), `sort` (`monthly_cost`, `severity` (sorts by cost, R4.5), `first_seen_at`, `last_seen_at`, `rule_id`, `provider`, `region`, `status`, `resource_id`; `-` for descending), `page`, `page_size` | 200 page of `FindingOut` | 422 |
 | `GET /findings/{id}` | One finding | 200 | 404 |
 | `PATCH /findings/{id}` | Body `{"status": "acknowledged" \| "suppressed" \| "open", "reason": "..."}`. `reason` is required for `suppressed`. | 200 | 404, 422 |
 | `GET /findings/{id}/remediation` | Steps from section 9.1 | 200 `RemediationOut` | 404 |
@@ -1767,9 +1768,10 @@ sequenceDiagram
     SC-->>SS: ResourceRecord list
     SS->>DB: UPSERT resource by provider, account_id, resource_key. Set last_seen_at.
     SS->>DB: UPDATE resource SET gone = true for this account and Region where not seen
-    SS->>DB: UPDATE scan (succeeded, resources_found)
-    SS->>AS: run(trigger = scan)
+    SS->>DB: UPDATE scan (resources_found)
+    SS->>AS: run(trigger = scan), waiting up to 10 minutes for a running analysis
     AS->>DB: INSERT analysis_run, upsert finding, resolve missing
+    SS->>DB: UPDATE scan (succeeded), so a finished scan always has fresh findings
   and Dashboard polls every 2 seconds until the status is final
     UI->>API: GET /scans/{id}
     API->>SS: get(id)
@@ -1778,6 +1780,7 @@ sequenceDiagram
   end
   UI-->>U: "Succeeded: N resources" and a link to Findings
   Note over SS,DB: NoCredentialsError or AccessDenied: UPDATE scan (failed, error names the credential or permission). No analysis run.
+  Note over SS,DB: At startup, scans left queued or running by a restart are marked failed.
 ```
 
 ### 12.4 J4 solution: investigate a finding and copy the fix
@@ -1946,7 +1949,7 @@ Terraform resources (all tagged `project=cco`):
 | `aws_iam_role` + `aws_iam_instance_profile` | Trust `ec2.amazonaws.com`. Attach `AmazonSSMManagedInstanceCore` and an inline policy from `policies/scanner-readonly.json`. |
 | `aws_instance` | `t3.small`, IMDSv2 required (`http_tokens = "required"`), 20 GB gp3 root volume encrypted, public IP, `user_data` from the template |
 
-Scanner policy actions: `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeInstances`, `ec2:DescribeSnapshots`, `ec2:DescribeImages`, `ec2:DescribeNatGateways`, `ec2:DescribeRegions`, `elasticloadbalancing:DescribeLoadBalancers`, `elasticloadbalancing:DescribeTargetGroups`, `elasticloadbalancing:DescribeTargetHealth`, `cloudwatch:GetMetricData`, `sts:GetCallerIdentity`.
+Scanner policy actions: `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeInstances`, `ec2:DescribeSnapshots`, `ec2:DescribeImages`, `ec2:DescribeNatGateways`, `elasticloadbalancing:DescribeLoadBalancers`, `elasticloadbalancing:DescribeTargetGroups`, `elasticloadbalancing:DescribeTargetHealth`, `cloudwatch:GetMetricData`, `sts:GetCallerIdentity`.
 
 `user_data` steps:
 
@@ -2090,6 +2093,7 @@ Files written to `samples/`: `aws_cur2_2026-11.csv.gz`, `aws_cur_legacy_2026-11.
 | `CCO_API_KEY` | empty | Enables API key check (R6.5) |
 | `CCO_CORS_ORIGINS` | `http://localhost:5173` | Allowed origins in development |
 | `CCO_MAX_UPLOAD_MB` | 50 | Upload limit |
+| `CCO_MAX_UNCOMPRESSED_MB` | 1024 | Largest size a gzip upload may unpack to |
 | `CCO_SCAN_REGIONS` | `eu-north-1` | Default regions for live scans |
 | `CCO_LOG_LEVEL` | `INFO` | Log level |
 | `CCO_STATIC_DIR` | `<repository>/frontend/dist` | Built dashboard location. Without an `index.html` there, the app serves the API only. |

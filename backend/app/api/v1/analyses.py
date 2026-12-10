@@ -1,10 +1,8 @@
 """/api/v1/analyses: run an analysis now, and list past runs."""
 
 from fastapi import APIRouter, status
-from sqlalchemy import func, select
 
-from app.api.deps import AnalysisDep, PagingDep, SessionDep
-from app.models import AnalysisRun
+from app.api.deps import AnalysisDep, PagingDep
 from app.schemas import AnalysisRunOut, ErrorOut, Page
 
 router = APIRouter(prefix="/analyses", tags=["analyses"])
@@ -22,14 +20,8 @@ def run_analysis(analysis: AnalysisDep) -> AnalysisRunOut:
 
 
 @router.get("", response_model=Page[AnalysisRunOut], summary="List analysis runs, newest first")
-def list_analyses(session: SessionDep, paging: PagingDep) -> Page[AnalysisRunOut]:
-    total = session.scalar(select(func.count()).select_from(AnalysisRun)) or 0
-    rows = session.scalars(
-        select(AnalysisRun)
-        .order_by(AnalysisRun.started_at.desc(), AnalysisRun.id.desc())
-        .offset((paging.page - 1) * paging.page_size)
-        .limit(paging.page_size)
-    ).all()
+def list_analyses(analysis: AnalysisDep, paging: PagingDep) -> Page[AnalysisRunOut]:
+    rows, total = analysis.list_runs(paging.page, paging.page_size)
     return Page[AnalysisRunOut](
         items=[AnalysisRunOut.model_validate(r) for r in rows],
         total=total,

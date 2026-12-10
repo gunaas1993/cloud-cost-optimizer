@@ -9,14 +9,14 @@ import pytest
 
 from app.ingest.detect import UnknownFormat, detect
 from app.ingest.parsers import (
+    FileTooLarge,
     InvalidFile,
-    RowError,
     map_charge_type,
     open_upload,
-    parse_date,
     parse_rows,
 )
-from app.ingest.records import CostLineItem
+from app.ingest.records import CostLineItem, RowError
+from app.ingest.values import parse_date
 
 SAMPLES = Path(__file__).resolve().parents[3] / "samples"
 VOL = "vol-0a1b2c3d4e5f60718"
@@ -266,3 +266,79 @@ def test_csv_with_bom_and_crlf(tmp_path):
     path.write_bytes(b"\xef\xbb\xbf" + (CUR2_HEADER + GOOD).replace("\n", "\r\n").encode())
     _, good, _ = parse_file(path)
     assert len(good) == 1
+
+
+# ------------------------------------------------------------------ untrusted input
+
+
+def test_corrupt_gzip_is_an_invalid_file(tmp_path):
+    packed = bytearray(gzip.compress((CUR2_HEADER + GOOD * 2000).encode()))
+    packed[len(packed) // 2 : len(packed) // 2 + 16] = b"\x00" * 16
+    path = tmp_path / "corrupt.csv.gz"
+    path.write_bytes(bytes(packed))
+    with pytest.raises(InvalidFile), open_upload(path) as upload:
+        list(upload.rows)
+
+
+def test_gzip_may_not_unpack_past_the_limit(tmp_path):
+    path = tmp_path / "bomb.csv.gz"
+    path.write_bytes(gzip.compress((CUR2_HEADER + GOOD * 20_000).encode()))
+    with pytest.raises(FileTooLarge), open_upload(path, max_bytes=100_000) as upload:
+        list(upload.rows)
+    with open_upload(path, max_bytes=10_000_000) as upload:
+        assert sum(1 for _ in upload.rows) == 20_000
+
+
+def test_multibyte_character_across_the_sniffed_bytes(tmp_path):
+    padding = "x" * (4095 - len(CUR2_HEADER.encode()))
+    path = tmp_path / "utf8.csv"
+    path.write_bytes((CUR2_HEADER + padding + "é\n" + GOOD).encode())
+    with open_upload(path) as upload:
+        assert upload.headers[0] == "line_item_usage_start_date"
+
+
+ROW = "2026-11-14T00:00:00Z,2026-11-15T00:00:00Z,{account},AmazonEC2,U,vol-1,us-east-1,1,{unit},{cost},USD,Usage,\n"
+
+
+@pytest.mark.parametrize(
+    ("row", "reason"),
+    [
+        (GOOD.replace("2026-11-14T00:00:00Z", "9999-12-31T23:00:00-05:00"), "usage_start"),
+        (GOOD.replace("2026-11-14T00:00:00Z", "0001-01-01T00:00:00+01:00"), "usage_start"),
+        (ROW.format(account="111111111111", unit="GB-Mo", cost="1E+30"), "cost is not a number"),
+        (ROW.format(account="111111111111", unit="u" * 65, cost="1"), "unit is longer than 64"),
+        (ROW.format(account="1" * 65, unit="GB-Mo", cost="1"), "account_id is longer than 64"),
+    ],
+)
+def test_values_that_do_not_fit_are_rejected_per_row(tmp_path, row, reason):
+    _, good, bad = parse_file(write(tmp_path, "bad.csv", CUR2_HEADER + GOOD + row))
+    assert len(good) == 1
+    assert reason in bad[0].reason
+
+
+def test_azure_dates_that_overflow_are_rejected_per_row():
+    raw = {"Date": "12/31/9999", "SubscriptionId": "s", "CostInBillingCurrency": "1"}
+    assert "usage_start" in next(parse_rows("azure_export", iter([(2, raw)]))).reason
+
+
+@pytest.mark.parametrize("text", ['[{"cost": NaN}]', "[" * 100_000 + "]" * 100_000])
+def test_hostile_json_is_an_invalid_file(tmp_path, text):
+    path = write(tmp_path, "bad.json", text)
+    with pytest.raises(InvalidFile), open_upload(path):
+        pass
+
+
+def test_user_prefix_is_stripped_only_from_cur_tags():
+    cur = dict(zip(CUR2_HEADER.strip().split(","), GOOD.strip().split(","), strict=False))
+    cur["resource_tags"] = '{"user_team": "ci"}'
+    assert next(parse_rows("aws_cur2", iter([(2, cur)]))).tags == {"team": "ci"}
+    focus = {
+        "ProviderName": "AWS",
+        "SubAccountId": "111111111111",
+        "ChargePeriodStart": "2026-11-14T00:00:00Z",
+        "ChargePeriodEnd": "2026-11-15T00:00:00Z",
+        "BilledCost": "1",
+        "BillingCurrency": "USD",
+        "Tags": '{"user_email": "a@example.com"}',
+    }
+    assert next(parse_rows("focus", iter([(2, focus)]))).tags == {"user_email": "a@example.com"}

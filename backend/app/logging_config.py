@@ -12,6 +12,8 @@ _STANDARD_ATTRS = set(vars(logging.makeLogRecord({}))) | {"message", "asctime"}
 
 
 class JsonFormatter(logging.Formatter):
+    """Formats a record as one JSON object, with any `extra=` fields as top-level keys."""
+
     def format(self, record: logging.LogRecord) -> str:
         line: dict[str, object] = {
             "time": datetime.fromtimestamp(record.created, UTC).isoformat(timespec="milliseconds"),
@@ -43,6 +45,7 @@ class StderrHandler(logging.StreamHandler):
 
 
 def configure_logging(level: str = "INFO") -> None:
+    """Send every log record, Uvicorn's included, to stderr as JSON lines with request IDs."""
     handler = StderrHandler()
     handler.setFormatter(JsonFormatter())
     handler.addFilter(RequestIdFilter())

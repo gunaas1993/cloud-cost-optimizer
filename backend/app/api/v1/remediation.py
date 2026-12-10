@@ -3,11 +3,15 @@
 from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
 
-from app.api.deps import ClockDep, SessionDep
-from app.schemas import ErrorOut, PlanRequest
-from app.services.findings import FindingService
+from app.api.deps import ClockDep, FindingDep
+from app.schemas import PlanRequest
 
 router = APIRouter(tags=["remediation"])
+
+# The success body is a script, so errors must name their JSON media type themselves.
+JSON_ERROR = {
+    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorOut"}}}
+}
 
 
 @router.post(
@@ -15,12 +19,13 @@ router = APIRouter(tags=["remediation"])
     response_class=PlainTextResponse,
     responses={
         200: {"content": {"text/x-shellscript": {"schema": {"type": "string"}}}},
-        422: {"model": ErrorOut},
+        401: JSON_ERROR,
+        422: JSON_ERROR,
     },
     summary="Download a dry-run-by-default bash script for the selected findings",
 )
-def create_plan(body: PlanRequest, session: SessionDep, clock: ClockDep) -> PlainTextResponse:
-    script = FindingService(session).plan(body.finding_ids, clock)
+def create_plan(body: PlanRequest, findings: FindingDep, clock: ClockDep) -> PlainTextResponse:
+    script = findings.plan(body.finding_ids, clock)
     return PlainTextResponse(
         script,
         media_type="text/x-shellscript",

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from app.ingest.inventory import InvalidInventory, parse_inventory
-from app.ingest.parsers import RowError
+from app.ingest.records import RowError
 
 SAMPLES = Path(__file__).resolve().parents[3] / "samples"
 
@@ -104,3 +104,19 @@ def test_resource_errors_are_reported_per_row(resource, reason):
     assert isinstance(result.errors[0], RowError)
     assert result.errors[0].row == 1
     assert reason in result.errors[0].reason
+
+
+def test_rejected_rows_keep_their_resource_keys():
+    data = doc(
+        resources=[
+            {"resource_id": "vol-1", "resource_type": "ebs_volume", "created_at": "bad"},
+            {"resource_id": "vol-2", "resource_type": "ebs_volume", "size_gb": 1e30},
+            {"resource_type": "ebs_volume"},
+            "not an object",
+        ]
+    )
+    result = parse_inventory(data)
+    assert result.records == []
+    assert len(result.errors) == 4
+    assert result.rejected_keys == {"vol-1", "vol-2"}
+    assert "size_gb must be a number from 0 to 1000000" in result.errors[1].reason

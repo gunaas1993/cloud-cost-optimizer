@@ -1,13 +1,17 @@
 """POST /scans/aws, GET /scans, GET /scans/{id} with a stub collector (T6.2, R2.2 to R2.6)."""
 
+import threading
+import time
+
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.config import Settings
 from app.ingest.records import ResourceRecord
 from app.main import create_app
-from app.models import AnalysisRun, Resource
+from app.models import AnalysisRun, Resource, Scan
 from app.scanners.aws import ScanError, ScanResult
+from app.services.analysis import _LOCK
 from tests.api.helpers import NOW
 
 ACCOUNT = "111111111111"
@@ -128,3 +132,27 @@ def test_list_and_404(db_url):
     assert listing["total"] == 2
     assert missing.status_code == 404
     assert missing.json()["error"]["code"] == "not_found"
+
+
+def test_a_scan_left_running_by_a_restart_is_failed_at_startup(db_url, session):
+    session.add(Scan(provider="aws", regions=["eu-north-1"], status="running"))
+    session.commit()
+    with make_client(db_url, StubCollector()) as client:
+        scan = client.get("/api/v1/scans").json()["items"][0]
+    assert scan["status"] == "failed"
+    assert scan["error"] == "The server restarted before the scan finished. Start the scan again."
+    assert scan["finished_at"] == "2026-12-11T09:00:00Z"
+
+
+def test_scan_waits_for_a_running_analysis_and_succeeds_after_its_own(db_url, session):
+    collector = StubCollector(ScanResult(ACCOUNT, [volume("vol-1")]))
+    hold = threading.Thread(target=lambda: (time.sleep(0.3), _LOCK.release()))
+    with make_client(db_url, collector) as client:
+        _LOCK.acquire()
+        hold.start()
+        scan = client.post("/api/v1/scans/aws", json={"regions": ["eu-north-1"]}).json()
+        hold.join()
+        result = client.get(f"/api/v1/scans/{scan['id']}").json()
+    assert result["status"] == "succeeded"
+    runs = session.scalars(select(AnalysisRun).where(AnalysisRun.scan_id == scan["id"])).all()
+    assert [r.trigger for r in runs] == ["scan"]
