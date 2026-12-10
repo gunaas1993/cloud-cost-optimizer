@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db import get_session
+from app.rules.context import RuleThresholds
 from app.services.analysis import AnalysisService
 
 SessionDep = Annotated[Session, Depends(get_session)]
@@ -27,7 +28,12 @@ def get_clock(request: Request) -> Callable[[], datetime]:
 
 
 def get_analysis(request: Request) -> AnalysisService:
-    return AnalysisService(request.app.state.sessionmaker, request.app.state.clock)
+    settings: Settings = request.app.state.settings
+    return AnalysisService(
+        request.app.state.sessionmaker,
+        request.app.state.clock,
+        RuleThresholds.from_settings(settings),
+    )
 
 
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]

@@ -92,10 +92,10 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T2.6** Write the Azure rules: `AZ-DISK-UNATTACHED`, `AZ-PIP-UNASSOCIATED`, `AZ-VM-STOPPED-NOT-DEALLOCATED`, and (P1) `AZ-SNAPSHOT-OLD`, with tests.
   * Refs: R3.1
   * Done when: tests pass.
-- [ ] **T2.7** Write the analysis service: one transaction, upsert by fingerprint, the lifecycle transitions (D8.2 "Where a finding lands after a run"), the `Cost basis` evidence item, the run record with `ingestion_id` or `scan_id`, the lock, and an automatic run after each ingestion.
+- [x] **T2.7** Write the analysis service: one transaction, upsert by fingerprint, the lifecycle transitions (D8.2 "Where a finding lands after a run"), the `Cost basis` evidence item, the run record with `ingestion_id` or `scan_id`, the lock, and an automatic run after each ingestion.
   * Refs: R3.2, R3.4, R3.5, R3.7, R3.8, R3.9, D8.2
   * Done when: a test runs analysis twice with a resource removed in between, and the finding becomes `resolved`. A suppressed finding stays suppressed. A resolved finding that comes back becomes `open`.
-- [ ] **T2.8** Write the golden test. Load the samples, run analysis, and compare the findings and the total with `EXPECTED_FINDINGS.md`. If a P1 or P2 rule is cut, mark its expected rows as skipped in the test and in the file.
+- [x] **T2.8** Write the golden test. Load the samples, run analysis, and compare the findings and the total with `EXPECTED_FINDINGS.md`. If a P1 or P2 rule is cut, mark its expected rows as skipped in the test and in the file.
   * Refs: R8.2, D15, D16
   * Done when: the test passes and every decoy produces no finding.
 - [ ] **T2.9** Write the endpoints `/analyses`, `/findings` (filters, sort, paging), `GET /findings/{id}`, `PATCH /findings/{id}`, `/rules`, `/summary`, and (P1) `/costs/trend`.
