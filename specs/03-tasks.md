@@ -41,7 +41,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T0.3** Create the frontend with Vite (React + TypeScript), Tailwind v4, React Router, TanStack Query, the sidebar layout with 5 empty pages, Vitest, and the `/api` dev proxy.
   * Refs: R7, D11.1, D11.4
   * Done when: `npm run build`, `npm run lint`, and `npm test` pass.
-- [ ] **T0.4** Add `.github/workflows/ci.yml` with two jobs. Backend: ruff and pytest with coverage. Frontend: lint, type check, test, and build.
+- [x] **T0.4** Add `.github/workflows/ci.yml` with two jobs. Backend: ruff and pytest with coverage. Frontend: lint, type check, test, and build.
   * Refs: N4
   * Done when: the workflow file passes `actionlint` if installed, or a careful review if not.
 - [ ] **T0.5** Create the public GitHub repository `cloud-cost-optimizer` with `gh repo create --public --source . --push`.
