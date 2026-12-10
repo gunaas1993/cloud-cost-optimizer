@@ -1,10 +1,15 @@
+import { lazy } from 'react'
 import { Route, Routes } from 'react-router'
 import { Layout } from './components/Layout.tsx'
-import { DataSourcesPage } from './pages/DataSourcesPage.tsx'
-import { FindingsPage } from './pages/FindingsPage.tsx'
-import { HistoryPage } from './pages/HistoryPage.tsx'
-import { OverviewPage } from './pages/OverviewPage.tsx'
-import { RulesPage } from './pages/RulesPage.tsx'
+
+// Each page loads on first visit, so the charting library only downloads with the pages that use it.
+const OverviewPage = lazy(() => import('./pages/OverviewPage.tsx').then((m) => ({ default: m.OverviewPage })))
+const FindingsPage = lazy(() => import('./pages/FindingsPage.tsx').then((m) => ({ default: m.FindingsPage })))
+const DataSourcesPage = lazy(() =>
+  import('./pages/DataSourcesPage.tsx').then((m) => ({ default: m.DataSourcesPage })),
+)
+const RulesPage = lazy(() => import('./pages/RulesPage.tsx').then((m) => ({ default: m.RulesPage })))
+const HistoryPage = lazy(() => import('./pages/HistoryPage.tsx').then((m) => ({ default: m.HistoryPage })))
 
 export default function App() {
   return (

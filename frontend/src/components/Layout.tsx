@@ -1,8 +1,10 @@
+import { Suspense } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { useRunAnalysis, useSummary } from '../api/queries'
 import { formatDateTime } from '../lib/format'
 import { Button } from './Button'
 import { NAV_ITEMS } from './nav'
+import { Loading } from './States'
 import { errorMessage } from '../lib/errors'
 
 /** Sidebar navigation and the top bar with the last analysis time (design section 11.1). */
@@ -31,7 +33,9 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
         <main className="flex-1 p-6">
-          <Outlet />
+          <Suspense fallback={<Loading />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

@@ -29,10 +29,10 @@ describe('App layout', () => {
     }
   })
 
-  it.each(NAV_ITEMS)('renders the $label page at $to', ({ to, label }) => {
+  it.each(NAV_ITEMS)('renders the $label page at $to', async ({ to, label }) => {
     mockEverything()
     renderWithProviders(<App />, { route: to })
-    expect(screen.getByRole('heading', { level: 1, name: label })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: label })).toBeInTheDocument()
   })
 
   it('shows the last analysis time in the top bar', async () => {
