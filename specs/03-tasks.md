@@ -38,7 +38,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T0.2** Create the backend with `uv`: `pyproject.toml`, app factory in `app/main.py`, `app/config.py`, `GET /healthz`, JSON logging, ruff and pytest settings, and one passing test.
   * Refs: R6.4, D3, D5
   * Done when: `make test` and `make lint` pass, and `curl localhost:8000/healthz` returns `{"status":"ok"}`.
-- [ ] **T0.3** Create the frontend with Vite (React + TypeScript), Tailwind v4, React Router, TanStack Query, the sidebar layout with 5 empty pages, Vitest, and the `/api` dev proxy.
+- [x] **T0.3** Create the frontend with Vite (React + TypeScript), Tailwind v4, React Router, TanStack Query, the sidebar layout with 5 empty pages, Vitest, and the `/api` dev proxy.
   * Refs: R7, D11.1, D11.4
   * Done when: `npm run build`, `npm run lint`, and `npm test` pass.
 - [ ] **T0.4** Add `.github/workflows/ci.yml` with two jobs. Backend: ruff and pytest with coverage. Frontend: lint, type check, test, and build.

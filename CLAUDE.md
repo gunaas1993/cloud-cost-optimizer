@@ -48,7 +48,7 @@ The human never edits any file in this repository. You write and fix everything.
 |---|---|
 | `make dev` | Runs the API on port 8000 and the dashboard on port 5173 |
 | `make test` | Backend and frontend tests |
-| `make lint` / `make fmt` | Ruff and ESLint / formatters |
+| `make lint` / `make fmt` | Ruff and oxlint (the Vite template's linter) / formatters |
 | `make samples` | Regenerates `samples/` |
 | `make gen-api` | Exports `docs/openapi.json` and regenerates `frontend/src/api/schema.d.ts` |
 | `make docker-up` | Starts the app and PostgreSQL with Docker Compose |
