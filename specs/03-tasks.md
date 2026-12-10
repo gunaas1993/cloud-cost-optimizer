@@ -106,7 +106,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 
 ## M3. Remediation generator (P0)
 
-- [ ] **T3.1** Write `remediation/validators.py` with the D9.2 patterns. Write the tests first, including every injection case listed in D9.2.
+- [x] **T3.1** Write `remediation/validators.py` with the D9.2 patterns. Write the tests first, including every injection case listed in D9.2.
   * Refs: R5.5, R5.6, D9.2
   * Done when: tests pass. Each malicious input is blocked.
 - [ ] **T3.2** Write the templates for every implemented rule (D9.3): CLI, precheck `expect` value, dry-run CLI, SDK snippet (P1), verify step, risk, reversible flag, rollback text, and notes. Follow the `AWS-EBS-UNATTACHED` template in D18.6. Check each command, query, and waiter against current AWS CLI and Azure CLI documentation, and update D9.3 if they differ.
