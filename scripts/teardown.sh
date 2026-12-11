@@ -2,7 +2,7 @@
 # Delete every CCO resource (design 13.2, runbook section 8):
 #   1. demo waste tagged cco:demo=true (Elastic IPs, volumes, snapshots),
 #   2. backups that remediation scripts made, tagged cco:backup-of (AMIs, snapshots),
-#   3. the Terraform stack (instance, security group, instance profile, role).
+#   3. the Terraform stack (instance, Elastic IP, security group, instance profile, role).
 # Then run scripts/verify_teardown.sh to prove nothing is left.
 #
 # Usage: scripts/teardown.sh             uses AWS_PROFILE (default cco) and eu-north-1

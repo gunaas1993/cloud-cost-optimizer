@@ -34,7 +34,7 @@ The human never edits any file in this repository. You write and fix everything.
 * Do not end a turn while your own work is still running, such as a CI run or a build. Wait for it inside the turn, because the paused timer would not count the work you do when it finishes.
 * If the timer was not paused when a turn ended, pause it as of the turn's last message (`pause_timer` in `elapsed.py` takes the time) and tell the human.
 * If elapsed time passes a cut point in `specs/03-tasks.md`, say so and apply the cut rule.
-* The hook starts the timer on the first build prompt and stores it in `.claude/timer.json`. Commit that file so a resumed session keeps the same timer. When the human asks to stop the timer (playbook prompt 14), run `python3 .claude/hooks/elapsed.py --stop`.
+* The hook starts the timer on the first build prompt and stores it in `.claude/timer.json`. Commit that file so a resumed session keeps the same timer. When the human asks to stop the timer (the last prompt in playbook section 3), run `python3 .claude/hooks/elapsed.py --stop`.
 
 ## How to work
 

@@ -46,7 +46,7 @@ Andela 2026 New Hire Challenge<br />
 Tagle Tag: <strong>The Connector</strong>, AI readiness stage Foundation Practitioner</p>
 <p><span class="muted small">Live app: ec2-13-48-250-81.eu-north-1.compute.amazonaws.com<br />Slides and demo video: gunaas1993.github.io/cloud-cost-optimizer/deck<br />Code: github.com/gunaas1993/cloud-cost-optimizer</span></p>
 </section>
-</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="2" data-marpit-fragments="4" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="2" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -80,10 +80,10 @@ section.title h1 { font-size: 52px; }
 <h2 id="the-problem">The problem</h2>
 <p>Cloud accounts keep paying for things nobody uses:</p>
 <ul>
-<li data-marpit-fragment="1">a disk left behind when its server was deleted</li>
-<li data-marpit-fragment="2">an Elastic IP that points at nothing: <strong>3.65 USD a month</strong>, every month</li>
-<li data-marpit-fragment="3">snapshots of volumes that no longer exist</li>
-<li data-marpit-fragment="4">machines left running idle, or stopped for months while their disks are still billed</li>
+<li>a disk left behind when its server was deleted</li>
+<li>an Elastic IP that points at nothing: <strong>3.65 USD a month</strong>, every month</li>
+<li>snapshots of volumes that no longer exist</li>
+<li>machines left running idle, or stopped for months while their disks are still billed</li>
 </ul>
 <p><strong>A billing export alone cannot say a disk is unattached.</strong> The bill shows a volume costing 8 USD a month whether it is attached or not. You need the resource's state, from an inventory or a live scan, and the bill tells you what it costs.</p>
 </section>
@@ -177,7 +177,7 @@ section.title h1 { font-size: 52px; }
 <p>Recorded on the public URL: upload 4 files → 19 findings → evidence and fix → triage → download the script → upload the inventory taken after the fix → 154.84 USD a month realized → History, Rules, a live AWS scan, the API docs. <a href="https://gunaas1993.github.io/cloud-cost-optimizer/deck/media/cco-demo.mp4">Open the video on its own</a>.</p>
 </div>
 </section>
-</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section data-marpit-fragments="3" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -207,7 +207,7 @@ video { display: block; margin: 0 auto; width: 74%; border-radius: 10px; box-sha
 section p:has(&gt; img) { text-align: center; margin: 4px 0; }
 section.title { justify-content: center; }
 section.title h1 { font-size: 52px; }
-;--marpit-advanced-background-split:62%;" data-marpit-pagination-total="21" data-size="16:9" data-marpit-advanced-background="background" data-marpit-advanced-background-split="right"><div data-marpit-advanced-background-container="true" data-marpit-advanced-background-direction="horizontal"><figure style="background-image:url(&quot;img/architecture.png&quot;);background-size:contain;"></figure></div></section></foreignObject><foreignObject width="38%" height="720"><section id="5" data-marpit-fragments="3" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+;--marpit-advanced-background-split:62%;" data-marpit-pagination-total="21" data-size="16:9" data-marpit-advanced-background="background" data-marpit-advanced-background-split="right"><div data-marpit-advanced-background-container="true" data-marpit-advanced-background-direction="horizontal"><figure style="background-image:url(&quot;img/architecture.png&quot;);background-size:contain;"></figure></div></section></foreignObject><foreignObject width="38%" height="720"><section id="5" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -241,12 +241,12 @@ section.title h1 { font-size: 52px; }
 <h2 id="architecture">Architecture</h2>
 
 <ul>
-<li data-marpit-fragment="1"><strong>API first.</strong> FastAPI under <code>/api/v1</code>. The React dashboard is one client, with types generated from the OpenAPI document.</li>
-<li data-marpit-fragment="2"><strong>One database.</strong> SQLite by default, PostgreSQL 16 in Docker. Alembic migrations.</li>
-<li data-marpit-fragment="3"><strong>Every upload or scan starts an analysis run.</strong> One transaction evaluates every enabled rule and updates findings by fingerprint.</li>
+<li><strong>API first.</strong> FastAPI under <code>/api/v1</code>. The React dashboard is one client, with types generated from the OpenAPI document.</li>
+<li><strong>One database.</strong> SQLite by default, PostgreSQL 16 in Docker. Alembic migrations.</li>
+<li><strong>Every upload or scan starts an analysis run.</strong> One transaction evaluates every enabled rule and updates findings by fingerprint.</li>
 </ul>
 </section>
-</foreignObject><foreignObject width="1280" height="720" data-marpit-advanced-background="pseudo"><section data-marpit-fragments="3" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+</foreignObject><foreignObject width="1280" height="720" data-marpit-advanced-background="pseudo"><section data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -380,7 +380,7 @@ video { display: block; margin: 0 auto; width: 74%; border-radius: 10px; box-sha
 section p:has(&gt; img) { text-align: center; margin: 4px 0; }
 section.title { justify-content: center; }
 section.title h1 { font-size: 52px; }
-" lang="C" data-marpit-pagination="6" style="" data-marpit-pagination-total="21" data-size="16:9" data-marpit-advanced-background="pseudo" data-marpit-advanced-background-split="right"></section></foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="7" data-marpit-fragments="2" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+" lang="C" data-marpit-pagination="6" style="" data-marpit-pagination-total="21" data-size="16:9" data-marpit-advanced-background="pseudo" data-marpit-advanced-background-split="right"></section></foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="7" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -415,12 +415,12 @@ section.title h1 { font-size: 52px; }
 <p><img src="img/module-map.png" alt="" style="width:1150px;" /></p>
 <div class="small">
 <ul>
-<li data-marpit-fragment="1"><strong>Routers</strong> validate input and map errors to one JSON envelope. <strong>Services</strong> own transactions. <strong>Domain modules</strong> (ingest, rules, pricing, remediation) are pure functions, tested without a database.</li>
-<li data-marpit-fragment="2">The scanner is the only module that talks to AWS, and only with <code>Describe</code>, <code>Get</code>, and <code>List</code> calls.</li>
+<li><strong>Routers</strong> validate input and map errors to one JSON envelope. <strong>Services</strong> own transactions. <strong>Domain modules</strong> (ingest, rules, pricing, remediation) are pure functions, tested without a database.</li>
+<li>The scanner is the only module that talks to AWS, and only with <code>Describe</code>, <code>Get</code>, and <code>List</code> calls.</li>
 </ul>
 </div>
 </section>
-</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section data-marpit-fragments="4" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -450,7 +450,7 @@ video { display: block; margin: 0 auto; width: 74%; border-radius: 10px; box-sha
 section p:has(&gt; img) { text-align: center; margin: 4px 0; }
 section.title { justify-content: center; }
 section.title h1 { font-size: 52px; }
-;--marpit-advanced-background-split:60%;" data-marpit-pagination-total="21" data-size="16:9" data-marpit-advanced-background="background" data-marpit-advanced-background-split="right"><div data-marpit-advanced-background-container="true" data-marpit-advanced-background-direction="horizontal"><figure style="background-image:url(&quot;img/j2-solution.png&quot;);background-size:contain;"></figure></div></section></foreignObject><foreignObject width="40%" height="720"><section id="8" data-marpit-fragments="4" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+;--marpit-advanced-background-split:60%;" data-marpit-pagination-total="21" data-size="16:9" data-marpit-advanced-background="background" data-marpit-advanced-background-split="right"><div data-marpit-advanced-background-container="true" data-marpit-advanced-background-direction="horizontal"><figure style="background-image:url(&quot;img/j2-solution.png&quot;);background-size:contain;"></figure></div></section></foreignObject><foreignObject width="40%" height="720"><section id="8" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -484,15 +484,15 @@ section.title h1 { font-size: 52px; }
 <h2 id="data-in-many-formats-one-schema">Data in: many formats, one schema</h2>
 <div class="small">
 <ul>
-<li data-marpit-fragment="1"><strong>Four billing formats:</strong> AWS CUR legacy, CUR 2.0, FOCUS 1.x, and Azure cost exports. CSV, JSON, or gzip. Detected from the header row.</li>
-<li data-marpit-fragment="2"><strong>Inventory JSON</strong> (a documented CCO format) or a <strong>live AWS scan</strong>.</li>
-<li data-marpit-fragment="3">Every row becomes a normalized <code>CostLineItem</code>. Resource keys are normalized, so a billing line, an inventory record, and a scanned resource match.</li>
-<li data-marpit-fragment="4">Streams rows in batches of 1,000. Rejects bad rows with reasons, and refuses a file uploaded twice (SHA-256).</li>
+<li><strong>Four billing formats:</strong> AWS CUR legacy, CUR 2.0, FOCUS 1.x, and Azure cost exports. CSV, JSON, or gzip. Detected from the header row.</li>
+<li><strong>Inventory JSON</strong> (a documented CCO format) or a <strong>live AWS scan</strong>.</li>
+<li>Every row becomes a normalized <code>CostLineItem</code>. Resource keys are normalized, so a billing line, an inventory record, and a scanned resource match.</li>
+<li>Streams rows in batches of 1,000. Rejects bad rows with reasons, and refuses a file uploaded twice (SHA-256).</li>
 </ul>
 </div>
 <p><span class="tiny muted">Right: J2, uploading a billing export, from the dashboard to the database.</span></p>
 </section>
-</foreignObject><foreignObject width="1280" height="720" data-marpit-advanced-background="pseudo"><section data-marpit-fragments="4" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+</foreignObject><foreignObject width="1280" height="720" data-marpit-advanced-background="pseudo"><section data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -621,7 +621,7 @@ section.title h1 { font-size: 52px; }
 </div>
 <p><span class="small">Every threshold is an environment variable, and <code>GET /api/v1/rules</code> shows the values in effect. Each rule is a small class in a registry, with a positive and a negative test.</span></p>
 </section>
-</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="10" data-marpit-fragments="4" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="10" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -654,14 +654,14 @@ section.title h1 { font-size: 52px; }
 ;" data-marpit-pagination-total="21" data-size="16:9">
 <h2 id="cost-what-each-finding-is-worth">Cost: what each finding is worth</h2>
 <ul>
-<li data-marpit-fragment="1"><strong>Billed cost first.</strong> When a billing export covers the resource, its cost is the resource's billed cost over the last 30 days of billing data.</li>
-<li data-marpit-fragment="2"><strong>List-price estimate otherwise.</strong> A bundled price table covers EBS and snapshots by GB-month, EC2 by instance type, Elastic IPs, load balancers, NAT gateways, and the Azure equivalents. Each finding says which source it used.</li>
-<li data-marpit-fragment="3"><strong>Severity follows money:</strong> high from 100 USD a month, medium from 20 USD, low below.</li>
-<li data-marpit-fragment="4"><strong>Realized savings:</strong> when a finding resolves because its resource is gone, its monthly cost counts as saved.</li>
+<li><strong>Billed cost first.</strong> When a billing export covers the resource, its cost is the resource's billed cost over the last 30 days of billing data.</li>
+<li><strong>List-price estimate otherwise.</strong> A bundled price table covers EBS and snapshots by GB-month, EC2 by instance type, Elastic IPs, load balancers, NAT gateways, and the Azure equivalents. Each finding says which source it used.</li>
+<li><strong>Severity follows money:</strong> high from 100 USD a month, medium from 20 USD, low below.</li>
+<li><strong>Realized savings:</strong> when a finding resolves because its resource is gone, its monthly cost counts as saved.</li>
 </ul>
 <p>From the live AWS demo: monthly waste went from <strong>18.96 USD</strong> to <strong>15.23 USD</strong>, and realized savings from <strong>0.00</strong> to <strong>3.78 USD a month</strong> (3.65 + 0.08 + 0.05).</p>
 </section>
-</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="11" data-marpit-fragments="4" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="11" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -695,10 +695,10 @@ section.title h1 { font-size: 52px; }
 <h2 id="safety-model">Safety model</h2>
 <div class="small">
 <ul>
-<li data-marpit-fragment="1"><strong>Read-only IAM policy</strong>, and a test fails if any action is not <code>Describe</code>, <code>Get</code>, or <code>List</code>.</li>
-<li data-marpit-fragment="2"><strong>Never executes.</strong> CCO has no code path that runs a fix.</li>
-<li data-marpit-fragment="3"><strong>Strict identifiers.</strong> Each ID must match its pattern, or the finding is <code>blocked</code> with no commands. Every value is also shell-quoted. The tests cover <code>vol-1; rm -rf /</code>, <code>$(whoami)</code>, backticks, and newlines.</li>
-<li data-marpit-fragment="4"><strong>Dry run by default. Precheck and confirm</strong> before each action. <strong>Backup before delete.</strong></li>
+<li><strong>Read-only IAM policy</strong>, and a test fails if any action is not <code>Describe</code>, <code>Get</code>, or <code>List</code>.</li>
+<li><strong>Never executes.</strong> CCO has no code path that runs a fix.</li>
+<li><strong>Strict identifiers.</strong> Each ID must match its pattern, or the finding is <code>blocked</code> with no commands. Every value is also shell-quoted. The tests cover <code>vol-1; rm -rf /</code>, <code>$(whoami)</code>, backticks, and newlines.</li>
+<li><strong>Dry run by default. Precheck and confirm</strong> before each action. <strong>Backup before delete.</strong></li>
 </ul>
 </div>
 <div class="tiny muted">The generated script for finding 42 (design section 18.7), long lines wrapped:</div>
@@ -717,7 +717,7 @@ section.title h1 { font-size: 52px; }
   finished <span class="hljs-string">&#x27;Finding 42&#x27;</span>
 </code></pre>
 </section>
-</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section data-marpit-fragments="2" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -747,7 +747,7 @@ video { display: block; margin: 0 auto; width: 74%; border-radius: 10px; box-sha
 section p:has(&gt; img) { text-align: center; margin: 4px 0; }
 section.title { justify-content: center; }
 section.title h1 { font-size: 52px; }
-;--marpit-advanced-background-split:48%;" data-marpit-pagination-total="21" data-size="16:9" data-marpit-advanced-background="background" data-marpit-advanced-background-split="right"><div data-marpit-advanced-background-container="true" data-marpit-advanced-background-direction="horizontal"><figure style="background-image:url(&quot;../screenshots/openapi-docs.png&quot;);background-size:contain;"></figure></div></section></foreignObject><foreignObject width="52%" height="720"><section id="12" data-marpit-fragments="2" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+;--marpit-advanced-background-split:48%;" data-marpit-pagination-total="21" data-size="16:9" data-marpit-advanced-background="background" data-marpit-advanced-background-split="right"><div data-marpit-advanced-background-container="true" data-marpit-advanced-background-direction="horizontal"><figure style="background-image:url(&quot;../screenshots/openapi-docs.png&quot;);background-size:contain;"></figure></div></section></foreignObject><foreignObject width="52%" height="720"><section id="12" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -825,12 +825,12 @@ section.title h1 { font-size: 52px; }
 </div>
 <div class="small">
 <ul>
-<li data-marpit-fragment="1">FastAPI generates the OpenAPI 3.1 contract; the dashboard's TypeScript types are <strong>generated</strong> from it.</li>
-<li data-marpit-fragment="2"><strong>CI fails on contract drift.</strong></li>
+<li>FastAPI generates the OpenAPI 3.1 contract; the dashboard's TypeScript types are <strong>generated</strong> from it.</li>
+<li><strong>CI fails on contract drift.</strong></li>
 </ul>
 </div>
 </section>
-</foreignObject><foreignObject width="1280" height="720" data-marpit-advanced-background="pseudo"><section data-marpit-fragments="2" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+</foreignObject><foreignObject width="1280" height="720" data-marpit-advanced-background="pseudo"><section data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -1054,7 +1054,7 @@ section.title h1 { font-size: 52px; }
 </tr>
 <tr>
 <td>Dashboard tests (Vitest)</td>
-<td><strong>72 pass</strong>, plus oxlint with jsx-a11y and strict TypeScript</td>
+<td><strong>73 pass</strong>, plus oxlint with jsx-a11y and strict TypeScript</td>
 </tr>
 <tr>
 <td>End to end</td>
@@ -1065,14 +1065,18 @@ section.title h1 { font-size: 52px; }
 <td><code>terraform validate</code>, ShellCheck on every script</td>
 </tr>
 <tr>
-<td>Code review</td>
-<td>4 review agents commented; every comment fixed and recorded</td>
+<td>Performance (N1)</td>
+<td>100,000 CUR rows in 2.7 s; findings list p95 15 ms with 10,000 findings</td>
+</tr>
+<tr>
+<td>Reviews</td>
+<td>A design review before the build (12 fixes); 4 code review agents after M6, every comment fixed</td>
 </tr>
 </tbody>
 </table>
 <p><strong>CI runs 6 jobs on every push, and all are green.</strong></p>
 </section>
-</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="18" data-marpit-fragments="8" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="18" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -1106,21 +1110,21 @@ section.title h1 { font-size: 52px; }
 <h2 id="built-with-ai">Built with AI</h2>
 <div class="small">
 <ul>
-<li data-marpit-fragment="1"><strong>One tool, Claude Code, wrote every file.</strong> The human edited nothing. The human decided, reviewed, and signed in to AWS.</li>
-<li data-marpit-fragment="2"><strong>Spec first.</strong> A planning session wrote a constitution, requirements with IDs, a design with sequence diagrams, and an ordered task list with &quot;done when&quot; checks (about 3,300 lines) before any code.</li>
-<li data-marpit-fragment="3"><strong>Audit trail.</strong> A prompt hook logs every prompt verbatim with the elapsed time, redacts credentials, and keeps a pausable build timer: 12 planning prompts and 13 build prompts.</li>
-<li data-marpit-fragment="4"><strong>What worked:</strong> tests first for core logic, a golden dataset, review agents in parallel, and failing on warnings (that caught a leaked database connection).</li>
-<li data-marpit-fragment="5"><strong>What did not, at first:</strong>
+<li><strong>One tool, Claude Code, wrote every file.</strong> The human edited nothing. The human decided, reviewed, and signed in to AWS.</li>
+<li><strong>Spec first.</strong> A planning session wrote a constitution, requirements with IDs, a design with sequence diagrams, and an ordered task list with &quot;done when&quot; checks (about 3,300 lines) before any code.</li>
+<li><strong>Audit trail.</strong> A prompt hook logs every prompt verbatim with the elapsed time, redacts credentials, and keeps a pausable build timer: 12 planning prompts and 14 build prompts.</li>
+<li><strong>What worked:</strong> tests first for core logic, a golden dataset, review agents in parallel, and failing on warnings (that caught a leaked database connection).</li>
+<li><strong>What did not, at first:</strong>
 <ul>
-<li data-marpit-fragment="6">The first boot of a t3.small was throttled: standard CPU credits start at zero, so we switched to unlimited.</li>
-<li data-marpit-fragment="7">SSM Run Command is denied in this AWS project, so redeploys replace the instance instead.</li>
-<li data-marpit-fragment="8">A one-slice donut chart showed a gap.</li>
+<li>The first boot of a t3.small was throttled: standard CPU credits start at zero, so we switched to unlimited.</li>
+<li>SSM Run Command is denied in this AWS project, so redeploys replace the instance instead.</li>
+<li>A one-slice donut chart showed a gap.</li>
 </ul>
 </li>
 </ul>
 </div>
 </section>
-</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="19" data-marpit-fragments="4" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="19" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -1183,22 +1187,27 @@ section.title h1 { font-size: 52px; }
 <td>2:38</td>
 </tr>
 <tr>
-<td>M8 live demo, then teardown</td>
+<td>M8 live demo</td>
 <td>6:10</td>
-<td>2:44</td>
+<td>2:42</td>
 </tr>
 <tr>
-<td>M9 docs, deck, and demo video; M10 submission</td>
+<td>M9 docs, deck, and demo video</td>
+<td>6:45</td>
+<td><strong>4:33</strong></td>
+</tr>
+<tr>
+<td>M10 teardown and closing the AWS project</td>
 <td>7:05</td>
-<td><strong>4:36</strong></td>
+<td>after the evaluation</td>
 </tr>
 </tbody>
 </table>
 <ul>
-<li data-marpit-fragment="1"><strong>Demo AWS spend:</strong> about 11 minutes of resources, under 0.02 USD, paid from Free plan credits.</li>
-<li data-marpit-fragment="2"><strong>Demo teardown verified:</strong> <code>verify_teardown.sh</code> printed <code>CLEAN</code> for <code>eu-north-1</code>, <code>us-east-1</code>, and IAM.</li>
-<li data-marpit-fragment="3"><strong>Live for evaluators:</strong> a public instance with the demo data, about 0.70 USD a day until the evaluation ends.</li>
-<li data-marpit-fragment="4"><strong>When the evaluation ends:</strong> <code>teardown.sh</code> deletes the instance, <code>verify_teardown.sh</code> must print <code>CLEAN</code>, and the AWS project and its management account are closed.</li>
+<li><strong>Demo AWS spend:</strong> about 11 minutes of resources, under 0.02 USD, paid from Free plan credits.</li>
+<li><strong>Demo teardown verified:</strong> <code>verify_teardown.sh</code> printed <code>CLEAN</code> for <code>eu-north-1</code>, <code>us-east-1</code>, and IAM.</li>
+<li><strong>Live for evaluators:</strong> a public instance with the demo data, about 0.70 USD a day until the evaluation ends.</li>
+<li><strong>When the evaluation ends:</strong> <code>teardown.sh</code> deletes the instance, <code>verify_teardown.sh</code> must print <code>CLEAN</code>, and the AWS project and its management account are closed.</li>
 </ul>
 </div>
 </section>
@@ -1271,7 +1280,7 @@ section.title h1 { font-size: 52px; }
 <br />
 <p><strong>Repository:</strong> github.com/gunaas1993/cloud-cost-optimizer · <strong>Prompt log:</strong> <code>prompts.md</code> · <strong>Live demo:</strong> <code>docs/live-demo.md</code></p>
 </section>
-</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="21" data-marpit-fragments="5" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
+</foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="21" data-paginate="true" data-theme="default" data-style="section { font-size: 24px; padding: 36px 56px; color: #1f2937; }
 h1 { font-size: 44px; color: #0f2a4a; }
 h2 { font-size: 34px; color: #0f2a4a; margin-bottom: 12px; }
 table { font-size: 17px; }
@@ -1305,15 +1314,15 @@ section.title h1 { font-size: 52px; }
 <h2 id="try-it-yourself">Try it yourself</h2>
 <div class="links">
 <ul>
-<li data-marpit-fragment="1"><strong>Live app:</strong> <a href="http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com">http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com</a> (demo data loaded; upload the files in <code>samples/</code>)</li>
-<li data-marpit-fragment="2"><strong>Slides and video:</strong> <a href="https://gunaas1993.github.io/cloud-cost-optimizer/deck/">https://gunaas1993.github.io/cloud-cost-optimizer/deck/</a></li>
-<li data-marpit-fragment="3"><strong>Code:</strong> <a href="https://github.com/gunaas1993/cloud-cost-optimizer">https://github.com/gunaas1993/cloud-cost-optimizer</a></li>
-<li data-marpit-fragment="4"><strong>Reviewing with an AI agent?</strong> Point it at <code>AGENTS.md</code>: links, a 5-minute check of every claim, and a map of the code.</li>
-<li data-marpit-fragment="5"><strong>Run it locally:</strong> <code>docker compose up --build -d</code>, then open <a href="http://localhost:8000">http://localhost:8000</a> and click <strong>Load demo data</strong>.</li>
+<li><strong>Live app:</strong> <a href="http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com">http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com</a> (demo data loaded; upload the files in <code>samples/</code>)</li>
+<li><strong>Slides and video:</strong> <a href="https://gunaas1993.github.io/cloud-cost-optimizer/deck/">https://gunaas1993.github.io/cloud-cost-optimizer/deck/</a></li>
+<li><strong>Code:</strong> <a href="https://github.com/gunaas1993/cloud-cost-optimizer">https://github.com/gunaas1993/cloud-cost-optimizer</a></li>
+<li><strong>Reviewing with an AI agent?</strong> Point it at <code>AGENTS.md</code>: links, a 5-minute check of every claim, and a map of the code.</li>
+<li><strong>Run it locally:</strong> <code>docker compose up --build -d</code>, then open <a href="http://localhost:8000">http://localhost:8000</a> and click <strong>Load demo data</strong>.</li>
 </ul>
 </div>
 <br />
-<p><span class="small muted">Prompt log: <code>prompts.md</code> · Specs: <code>specs/</code> · Live AWS demo evidence: <code>docs/live-demo.md</code> · Teardown: <code>docs/teardown-report.md</code></span></p>
+<p><span class="small muted">Prompt log: <code>prompts.md</code> · Specs: <code>specs/</code> · AWS runbook: <code>specs/04-aws-runbook.md</code> · Live AWS demo evidence: <code>docs/live-demo.md</code> · Teardown: <code>docs/teardown-report.md</code></span></p>
 </section>
 <script>!function(){"use strict";const t={h1:{proto:()=>HTMLHeadingElement,attrs:{role:"heading","aria-level":"1"},style:"display: block; font-size: 2em; margin-block-start: 0.67em; margin-block-end: 0.67em; margin-inline-start: 0px; margin-inline-end: 0px; font-weight: bold;"},h2:{proto:()=>HTMLHeadingElement,attrs:{role:"heading","aria-level":"2"},style:"display: block; font-size: 1.5em; margin-block-start: 0.83em; margin-block-end: 0.83em; margin-inline-start: 0px; margin-inline-end: 0px; font-weight: bold;"},h3:{proto:()=>HTMLHeadingElement,attrs:{role:"heading","aria-level":"3"},style:"display: block; font-size: 1.17em; margin-block-start: 1em; margin-block-end: 1em; margin-inline-start: 0px; margin-inline-end: 0px; font-weight: bold;"},h4:{proto:()=>HTMLHeadingElement,attrs:{role:"heading","aria-level":"4"},style:"display: block; margin-block-start: 1.33em; margin-block-end: 1.33em; margin-inline-start: 0px; margin-inline-end: 0px; font-weight: bold;"},h5:{proto:()=>HTMLHeadingElement,attrs:{role:"heading","aria-level":"5"},style:"display: block; font-size: 0.83em; margin-block-start: 1.67em; margin-block-end: 1.67em; margin-inline-start: 0px; margin-inline-end: 0px; font-weight: bold;"},h6:{proto:()=>HTMLHeadingElement,attrs:{role:"heading","aria-level":"6"},style:"display: block; font-size: 0.67em; margin-block-start: 2.33em; margin-block-end: 2.33em; margin-inline-start: 0px; margin-inline-end: 0px; font-weight: bold;"},span:{proto:()=>HTMLSpanElement},pre:{proto:()=>HTMLElement,style:"display: block; font-family: monospace; white-space: pre; margin: 1em 0; --marp-auto-scaling-white-space: pre;"}},e="data-marp-auto-scaling-wrapper",i="data-marp-auto-scaling-svg",n="data-marp-auto-scaling-container";class s extends HTMLElement{container;containerSize;containerObserver;svg;svgComputedStyle;svgPreserveAspectRatio="xMinYMid meet";wrapper;wrapperSize;wrapperObserver;constructor(){super();const t=t=>([e])=>{const{width:i,height:n}=e.contentRect;this[t]={width:i,height:n},this.updateSVGRect()};this.attachShadow({mode:"open"}),this.containerObserver=new ResizeObserver(t("containerSize")),this.wrapperObserver=new ResizeObserver((...e)=>{t("wrapperSize")(...e),this.flushSvgDisplay()})}static get observedAttributes(){return["data-downscale-only"]}connectedCallback(){this.shadowRoot.innerHTML=`\n<style>\n  svg[${i}] { display: block; width: 100%; height: auto; vertical-align: top; }\n  span[${n}] { display: table; white-space: var(--marp-auto-scaling-white-space, nowrap); width: max-content; }\n</style>\n<div ${e}>\n  <svg part="svg" ${i}>\n    <foreignObject><span ${n}><slot></slot></span></foreignObject>\n  </svg>\n</div>\n    `.split(/\n\s*/).join(""),this.wrapper=this.shadowRoot.querySelector(`div[${e}]`)??void 0;const t=this.svg;this.svg=this.wrapper?.querySelector(`svg[${i}]`)??void 0,this.svg!==t&&(this.svgComputedStyle=this.svg?window.getComputedStyle(this.svg):void 0),this.container=this.svg?.querySelector(`span[${n}]`)??void 0,this.observe()}disconnectedCallback(){this.svg=void 0,this.svgComputedStyle=void 0,this.wrapper=void 0,this.container=void 0,this.observe()}attributeChangedCallback(){this.observe()}flushSvgDisplay(){const{svg:t}=this;t&&(t.style.display="inline",requestAnimationFrame(()=>{t.style.display=""}))}observe(){this.containerObserver.disconnect(),this.wrapperObserver.disconnect(),this.wrapper&&this.wrapperObserver.observe(this.wrapper),this.container&&this.containerObserver.observe(this.container),this.svgComputedStyle&&this.observeSVGStyle(this.svgComputedStyle)}observeSVGStyle(t){const e=()=>{const i=(()=>{const e=t.getPropertyValue("--preserve-aspect-ratio");if(e)return e.trim();return`x${(({textAlign:t,direction:e})=>{if(t.endsWith("left"))return"Min";if(t.endsWith("right"))return"Max";if("start"===t||"end"===t){let i="rtl"===e;return"end"===t&&(i=!i),i?"Max":"Min"}return"Mid"})(t)}YMid meet`})();i!==this.svgPreserveAspectRatio&&(this.svgPreserveAspectRatio=i,this.updateSVGRect()),t===this.svgComputedStyle&&requestAnimationFrame(e)};e()}updateSVGRect(){let t=Math.ceil(this.containerSize?.width??0);const e=Math.ceil(this.containerSize?.height??0);void 0!==this.dataset.downscaleOnly&&(t=Math.max(t,this.wrapperSize?.width??0));const i=this.svg?.querySelector(":scope > foreignObject");if(i?.setAttribute("width",`${t}`),i?.setAttribute("height",`${e}`),this.svg&&(this.svg.setAttribute("viewBox",`0 0 ${t} ${e}`),this.svg.setAttribute("preserveAspectRatio",this.svgPreserveAspectRatio),this.svg.style.height=t<=0||e<=0?"0":""),this.container){const t=this.svgPreserveAspectRatio.toLowerCase();this.container.style.marginLeft=t.startsWith("xmid")||t.startsWith("xmax")?"auto":"0",this.container.style.marginRight=t.startsWith("xmi")?"auto":"0"}}}const r=(t,{attrs:e={},style:i})=>class extends t{constructor(...t){super(...t);for(const[t,i]of Object.entries(e))this.hasAttribute(t)||this.setAttribute(t,i);this._shadow()}static get observedAttributes(){return["data-auto-scaling"]}connectedCallback(){this._update()}attributeChangedCallback(){this._update()}_shadow(){if(!this.shadowRoot)try{this.attachShadow({mode:"open"})}catch(t){if(!(t instanceof Error&&"NotSupportedError"===t.name))throw t}return this.shadowRoot}_update(){const t=this._shadow();if(t){const e=i?`<style>:host { ${i} }</style>`:"";let n="<slot></slot>";const{autoScaling:s}=this.dataset;if(void 0!==s){n=`<marp-auto-scaling exportparts="svg:auto-scaling" ${"downscale-only"===s?"data-downscale-only":""}>${n}</marp-auto-scaling>`}t.innerHTML=e+n}}};let o;const a=()=>o??(o=!!document.createElement("div",{is:"marp-auto-scaling"}).outerHTML.startsWith("<div is"),o),l=Symbol();let c;const d="marpitSVGPolyfill:setZoomFactor,",h=Symbol(),g=Symbol();const p=()=>{const t="Apple Computer, Inc."===navigator.vendor,e=t?[v]:[],i={then:e=>(t?(async()=>{if(void 0===c){const t=document.createElement("canvas");t.width=10,t.height=10;const e=t.getContext("2d"),i=new Image(10,10),n=new Promise(t=>{i.addEventListener("load",()=>t())});i.crossOrigin="anonymous",i.src="data:image/svg+xml;charset=utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2210%22%20height%3D%2210%22%20viewBox%3D%220%200%201%201%22%3E%3CforeignObject%20width%3D%221%22%20height%3D%221%22%20requiredExtensions%3D%22http%3A%2F%2Fwww.w3.org%2F1999%2Fxhtml%22%3E%3Cdiv%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F1999%2Fxhtml%22%20style%3D%22width%3A%201px%3B%20height%3A%201px%3B%20background%3A%20red%3B%20position%3A%20relative%22%3E%3C%2Fdiv%3E%3C%2FforeignObject%3E%3C%2Fsvg%3E",await n,e.drawImage(i,0,0),c=e.getImageData(5,5,1,1).data[3]<128}return c})().then(t=>{null==e||e(t?[v]:[])}):null==e||e([]),i)};return Object.assign(e,i)};let m,u;function v(t){const e="object"==typeof t&&t.target||document,i="object"==typeof t?t.zoom:t;window[g]||(Object.defineProperty(window,g,{configurable:!0,value:!0}),document.body.style.zoom=1.0001,document.body.offsetHeight,document.body.style.zoom=1,window.addEventListener("message",({data:t,origin:e})=>{if(e===window.origin)try{if(t&&"string"==typeof t&&t.startsWith(d)){const[,e]=t.split(","),i=Number.parseFloat(e);Number.isNaN(i)||(u=i)}}catch(t){console.error(t)}}));let n=!1;Array.from(e.querySelectorAll("svg[data-marpit-svg]"),t=>{var e,s,r,o;t.style.transform||(t.style.transform="translateZ(0)");const a=i||u||t.currentScale||1;m!==a&&(m=a,n=a);const l=t.getBoundingClientRect(),{length:c}=t.children;for(let i=0;i<c;i+=1){const n=t.children[i];if(n.getScreenCTM){const t=n.getScreenCTM();if(t){const i=null!==(s=null===(e=n.x)||void 0===e?void 0:e.baseVal.value)&&void 0!==s?s:0,c=null!==(o=null===(r=n.y)||void 0===r?void 0:r.baseVal.value)&&void 0!==o?o:0,d=n.children.length;for(let e=0;e<d;e+=1){const s=n.children[e];if("SECTION"===s.tagName){const{style:e}=s;e.transformOrigin||(e.transformOrigin=`${-i}px ${-c}px`),e.transform=`scale(${a}) matrix(${t.a}, ${t.b}, ${t.c}, ${t.d}, ${t.e-l.left}, ${t.f-l.top}) translateZ(0.0001px)`;break}}}}}}),!1!==n&&Array.from(e.querySelectorAll("iframe"),({contentWindow:t})=>{null==t||t.postMessage(`${d}${n}`,"null"===window.origin?"*":window.origin)})}function w({once:t=!1,target:e=document}={}){const i=function(t=document){if(t[h])return t[h];let e=!0;const i=()=>{e=!1,delete t[h]};Object.defineProperty(t,h,{configurable:!0,value:i});let n=[],s=!1;(async()=>{try{n=await p()}finally{s=!0}})();const r=()=>{for(const e of n)e({target:t});s&&0===n.length||e&&window.requestAnimationFrame(r)};return r(),i}(e);return t?(i(),()=>{}):i}m=1,u=void 0;const b=Symbol(),y=(e=document)=>{if("undefined"==typeof window)throw new Error("Marp Core's browser script is valid only in browser context.");if(((e=document)=>{const i=window[l];i||customElements.define("marp-auto-scaling",s);for(const n of Object.keys(t)){const s=`marp-${n}`,o=t[n].proto();a()&&o!==HTMLElement?i||customElements.define(s,r(o,{style:t[n].style}),{extends:n}):(i||customElements.define(s,r(HTMLElement,t[n])),e.querySelectorAll(`${n}[is="${s}"]`).forEach(t=>{t.outerHTML=t.outerHTML.replace(new RegExp(`^<${n}`,"i"),`<${s}`).replace(new RegExp(`</${n}>$`,"i"),`</${s}>`)}))}window[l]=!0})(e),e[b])return e[b];const i=w({target:e}),n=()=>{i(),delete e[b]},o=Object.assign(n,{cleanup:n,update:()=>y(e)});return Object.defineProperty(e,b,{configurable:!0,value:o}),o},f=document.currentScript;y(f?f.getRootNode():document)}();
 </script></foreignObject></svg></div><script>/*!! License: https://unpkg.com/@marp-team/marp-cli@4.5.1/lib/bespoke.js.LICENSE.txt */

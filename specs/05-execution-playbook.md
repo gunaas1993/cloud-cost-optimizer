@@ -11,22 +11,22 @@ This file tells the human how to run the build so that it follows the challenge 
 | Start with the exact Phase 3 prompt | The plan was for the build to run in a **new** Claude Code session, with the exact prompt in section 3 as its first message. **Change on 2026-12-10:** the human chose to continue the build in the planning session itself (build prompt 1 in `prompts.md`). That session was started outside the repository, so the project hook does not fire there. The agent logs each prompt itself by piping it into `.claude/hooks/log_prompt.py`, which applies the same format, numbering, redaction, and timer. |
 | Use the same AI tool from start to finish | Claude Code writes the plan (Session 0) and the build (Session 1). No other AI tool touches the repository. |
 | Never write or edit code yourself | The human edits no file, including specs, README, and `prompts.md`. Every change goes through a prompt. |
-| `prompts.md` logs every prompt | A `UserPromptSubmit` hook appends each prompt automatically. Session 0 prompts are copied in from the planning transcript. |
+| `prompts.md` logs every prompt | A `UserPromptSubmit` hook appends each prompt automatically (in this build the agent ran the hook's script itself; see the first row). Session 0 prompts are copied in from the planning transcript. |
 | Report elapsed time every turn | The hook starts the clock on the first build prompt. The agent ends each response with the output of `.claude/hooks/elapsed.py`. |
 
 **Session 0 (planning)** is the session that wrote these specs. The brief's Pro-Tip recommends a "drafting table" for refining the architecture before agent turns. Session 0 is that drafting table, run in Claude Code itself. It writes no application code. Its prompts appear at the top of `prompts.md` under "Session 0", so the audit log is complete.
 
-**Session 1 (build)** was planned to start with the exact prompt. The human chose to start it in the planning session instead (see the table above). The timer started with build prompt 1.
+**Session 1 (build)** was planned to start with the exact prompt. The human chose to start it in the planning session instead (see the table above), so the exact Phase 3 prompt was never sent: build prompt 1 was "please start with implementation in this session only". Its three rules were already in force through `CLAUDE.md`: the human edits nothing, `prompts.md` logs every prompt, and every response ends with the elapsed time. The timer started with build prompt 1.
 
 ## 2. Before the clock starts (Human)
 
 Finish all of these before sending the first build prompt. None of them count against the 4 to 6 hour goal.
 
-- [ ] Tagle: register at https://tagle.ai/register, complete the Initial Quiz and the Full Assessment at https://tagle.ai/quiz, and copy your Tag summary from your profile page.
+- [ ] Tagle: register at https://tagle.ai/register, complete the Initial Quiz and the Full Assessment at https://tagle.ai/quiz, and copy your Tag summary from your profile page. (Partly done: the human shared the quiz result link in prompt 0.15, and the deck and `docs/submission.md` use the Tag shown on that page. No Full Assessment summary was given in a prompt.)
 - [x] AWS: project created (new AWS experience, Free plan, `eu-north-1`), profile `cco` logged in, Agent Toolkit installed. See sections 1 to 3 of `04-aws-runbook.md`. Run `aws login --profile cco` again if 12 hours have passed.
-- [ ] Local tools: section 5 of `04-aws-runbook.md`. Confirm `gh auth status` shows your personal account.
-- [ ] Session 0 finishing step: tell the planning session to approve the plan. It then creates `.claude/settings.json`, the two hook scripts, and `prompts.md` with the Session 0 prompts. It does not create application code.
-- [ ] Open a new Claude Code thread whose working directory is `/Users/gunaas/workspace/andela/cloud-cost-optimizer`. If Claude Code asks whether to trust the project hooks, allow them.
+- [x] Local tools: section 5 of `04-aws-runbook.md`. Confirm `gh auth status` shows your personal account.
+- [x] Session 0 finishing step: tell the planning session to approve the plan. It then creates `.claude/settings.json`, the two hook scripts, and `prompts.md` with the Session 0 prompts. It does not create application code.
+- [ ] Open a new Claude Code thread whose working directory is `/Users/gunaas/workspace/andela/cloud-cost-optimizer`. If Claude Code asks whether to trust the project hooks, allow them. (Not done: the build continued in the planning session; see section 1.)
 
 The challenge PDF stays in `/Users/gunaas/workspace/andela/requirements/`, outside the repository. It is not published.
 

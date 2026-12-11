@@ -90,7 +90,7 @@ Terms used in this document:
 | 7 | **Generate commands, never run them.** Every identifier must match a strict per-type pattern and is shell-quoted. If a value fails, no commands are produced. Scripts run as a dry run by default, run a live precheck, ask before each change, and back up before any delete. | Deleting cloud resources is the riskiest thing the product touches. CCO cannot do damage itself, and the engineer stays in control with their own credentials. Running remediation from the app is out of scope. |
 | 8 | **Read-only IAM policy, checked by a test.** The instance role's scanner policy lists 11 actions, each a `Describe`, `Get`, or `List` call with no wildcard. `test_scanner_policy.py` fails if an action is not read-only, or if the policy and the scanner's real calls differ. | The constitution allows only read-only cloud permissions. A test keeps a later change from adding a write permission by accident. |
 | 9 | **One process, one Uvicorn worker, process locks.** Scans run as FastAPI background tasks. A `threading.Lock` keeps analysis runs, and scans, from overlapping. | No requirement needs a job queue or a second worker. A lock is the smallest thing that prevents two runs from upserting the same findings at once. |
-| 10 | **One EC2 instance that builds its own image.** Docker Compose runs the app and PostgreSQL on a single `t3.small`. There is no container registry, managed database, or managed container service. Terraform keeps its state locally. | Keep it small and inside the Free plan (target under USD 2 for the whole challenge). There is nothing extra to create and delete, such as a registry or a state bucket. |
+| 10 | **One EC2 instance that builds its own image.** Docker Compose runs the app and PostgreSQL on a single `t3.small`. There is no container registry, managed database, or managed container service. Terraform keeps its state locally. | Keep it small and inside the Free plan (target under USD 2 for the build and demo; the evaluation instance adds about 0.70 USD a day, prompt 12). There is nothing extra to create and delete, such as a registry or a state bucket. |
 | 11 | **Default VPC, port 80 from the operator's /32 only, no SSH.** IMDSv2 is required, and the root volume is encrypted. The evaluation instance sets `public_access`, which opens port 80 to everyone (the human's choice, prompt 12). | No network resources to create or delete. By default only the operator can reach the dashboard. Shell access, if needed, goes through SSM Session Manager instead of an open port. |
 | 12 | **Tags, plus teardown and verify scripts written before the first apply.** Every resource is tagged `project=cco`, demo waste also `cco:demo=true`, and remediation backups `cco:backup-of`. | The constitution requires a tested way to delete everything before anything exists. The verify script proves the project is empty, read-only. |
 
@@ -1851,7 +1851,7 @@ The November billing rows for the volume stay in `cost_line_item`, because they 
 
 ## 13. Deployment and teardown on AWS
 
-CCO was deployed once, for the live demo, to the project's selected Region, `eu-north-1`. The project's service control policies block Regional resources in every other Region. The real runs are recorded in [live-demo.md](live-demo.md) and [teardown-report.md](teardown-report.md).
+CCO was deployed twice to the project's selected Region, `eu-north-1`: once for the live demo, which was then torn down, and again as the public evaluation instance. The project's service control policies block Regional resources in every other Region. The real runs are recorded in [live-demo.md](live-demo.md) and [teardown-report.md](teardown-report.md).
 
 ```mermaid
 flowchart TB
@@ -1870,7 +1870,7 @@ flowchart TB
   OP -.->|aws ssm start-session| EC2
 ```
 
-Terraform creates six resources, all tagged `project=cco`, and reads two:
+Terraform creates seven resources, each taggable one tagged `project=cco`, and reads three data sources:
 
 | Resource | Settings |
 |---|---|
@@ -1905,7 +1905,8 @@ sequenceDiagram
   TF->>AWS: Create the IAM role, read-only inline policy, SSM core attachment, instance profile
   TF->>AWS: Create the security group (port 80 from operator_cidr, or everyone with public_access; no port 22)
   TF->>AWS: Run a t3.small instance (unlimited CPU credits, IMDSv2 required with hop limit 2, encrypted gp3, user_data)
-  AWS-->>TF: instance_id, public_ip
+  TF->>AWS: Allocate an Elastic IP and associate it with the instance
+  AWS-->>TF: instance_id, the Elastic IP and its public DNS name
   TF-->>DS: app_url
   AWS->>EC2: Boot and run user_data
   EC2->>EC2: Create swap, install docker.io, docker-compose-v2, and docker-buildx
@@ -1939,7 +1940,7 @@ sequenceDiagram
   TD->>AWS: Deregister AMIs tagged cco:backup-of, with their snapshots
   TD->>AWS: Delete snapshots tagged cco:demo=true or cco:backup-of
   TD->>TF: terraform destroy
-  TF->>AWS: Delete the instance, security group, role policy and attachment, instance profile, role
+  TF->>AWS: Release the Elastic IP, delete the instance, security group, role policy and attachment, instance profile, role
   O->>VT: Run (make verify-teardown, read-only)
   VT->>AWS: In eu-north-1 and us-east-1, describe instances, volumes, snapshots, AMIs, Elastic IPs, NAT gateways, load balancers, and security groups other than default
   VT->>AWS: List IAM roles and instance profiles named cco*

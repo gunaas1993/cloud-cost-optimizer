@@ -243,7 +243,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
   * Note (2026-12-11): T10.1 ran right after the M8 evidence and before M9, as runbook section 8 asks, so nothing kept running while the docs were written. The verify script printed `CLEAN`. See `docs/teardown-report.md`.
 - [ ] **T10.2** The human closes the AWS project and then its management account in AWS Settings, and saves the closure confirmations. The agent adds the confirmation (no personal data) to `docs/teardown-report.md` and drafts `docs/submission.md`.
   * Done when: `docs/submission.md` lists the Tagle Tag summary, the repository link, the `prompts.md` link, the deck links, and the teardown confirmation.
-  * Status (2026-12-11): `docs/submission.md` is drafted with every link. It waits for the Tagle Tag summary and the closure dates, which only the human can provide.
+  * Status (2026-12-11): `docs/submission.md` has every link and the Tagle Tag, taken from the quiz result page the human linked in prompt 0.15 (prompt 13 asked for no placeholders). It waits only for the closure dates, which only the human can provide.
 
 - [x] **T10.3** Deploy the public evaluation instance (added 2026-12-11, prompts 11 and 12): `PUBLIC_ACCESS=1 scripts/deploy/deploy.sh`, with the demo data loaded at first boot. Put the URL in the README, `docs/submission.md`, and the deck. Tear it down with T10.1's scripts when the evaluation ends, before T10.2.
   * Refs: R9.3
@@ -265,3 +265,5 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 | R7 Dashboard | T0.3, T5.1 to T5.7 |
 | R8 Demo data | T1.3, T2.8, T4.3 |
 | R9 Deployment | T7.1 to T7.4, T10.1, T10.3 |
+| N1 Performance | `scripts/perf_check.py`, run in the final check (prompt 14): 100,000 CUR rows in 2.7 s, findings list p95 15 ms with 10,000 findings |
+| N2 to N8 | Covered by the tasks that cite them and by CI (N4, N5) |

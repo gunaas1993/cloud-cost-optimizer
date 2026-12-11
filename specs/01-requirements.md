@@ -181,7 +181,7 @@ Acceptance criteria use the EARS pattern: "WHEN trigger, THE SYSTEM SHALL respon
 | N4 Quality | Backend coverage at or above 80% (core packages at or above 90%). `ruff` reports no errors. Frontend type check, lint, and tests pass. CI is green on `main`. |
 | N5 Portability | Tests run on SQLite in CI. One CI job also runs them on PostgreSQL (P2). |
 | N6 Operability | JSON log lines with request ID, method, path, status, and duration. |
-| N7 Cost | Total AWS spend for the challenge stays under USD 2 and inside Free plan credits. |
+| N7 Cost | Total AWS spend for the challenge stays under USD 2 and inside Free plan credits. (Changed during the build, prompt 12: the public evaluation instance adds about 0.70 USD a day until the evaluation ends, still paid from credits.) |
 | N8 Documentation | A new developer can start the app locally with 5 commands or fewer by following the README. |
 
 ## 9. Out of scope

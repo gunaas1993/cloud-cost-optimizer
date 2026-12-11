@@ -41,10 +41,10 @@ Tagle Tag: **The Connector**, AI readiness stage Foundation Practitioner
 
 Cloud accounts keep paying for things nobody uses:
 
-* a disk left behind when its server was deleted
-* an Elastic IP that points at nothing: **3.65 USD a month**, every month
-* snapshots of volumes that no longer exist
-* machines left running idle, or stopped for months while their disks are still billed
+- a disk left behind when its server was deleted
+- an Elastic IP that points at nothing: **3.65 USD a month**, every month
+- snapshots of volumes that no longer exist
+- machines left running idle, or stopped for months while their disks are still billed
 
 **A billing export alone cannot say a disk is unattached.** The bill shows a volume costing 8 USD a month whether it is attached or not. You need the resource's state, from an inventory or a live scan, and the bill tells you what it costs.
 
@@ -78,9 +78,9 @@ Recorded on the public URL: upload 4 files → 19 findings → evidence and fix 
 
 ![bg right:62% fit](img/architecture.png)
 
-* **API first.** FastAPI under `/api/v1`. The React dashboard is one client, with types generated from the OpenAPI document.
-* **One database.** SQLite by default, PostgreSQL 16 in Docker. Alembic migrations.
-* **Every upload or scan starts an analysis run.** One transaction evaluates every enabled rule and updates findings by fingerprint.
+- **API first.** FastAPI under `/api/v1`. The React dashboard is one client, with types generated from the OpenAPI document.
+- **One database.** SQLite by default, PostgreSQL 16 in Docker. Alembic migrations.
+- **Every upload or scan starts an analysis run.** One transaction evaluates every enabled rule and updates findings by fingerprint.
 
 ---
 
@@ -112,8 +112,8 @@ Recorded on the public URL: upload 4 files → 19 findings → evidence and fix 
 
 <div class="small">
 
-* **Routers** validate input and map errors to one JSON envelope. **Services** own transactions. **Domain modules** (ingest, rules, pricing, remediation) are pure functions, tested without a database.
-* The scanner is the only module that talks to AWS, and only with `Describe`, `Get`, and `List` calls.
+- **Routers** validate input and map errors to one JSON envelope. **Services** own transactions. **Domain modules** (ingest, rules, pricing, remediation) are pure functions, tested without a database.
+- The scanner is the only module that talks to AWS, and only with `Describe`, `Get`, and `List` calls.
 
 </div>
 
@@ -125,10 +125,10 @@ Recorded on the public URL: upload 4 files → 19 findings → evidence and fix 
 
 <div class="small">
 
-* **Four billing formats:** AWS CUR legacy, CUR 2.0, FOCUS 1.x, and Azure cost exports. CSV, JSON, or gzip. Detected from the header row.
-* **Inventory JSON** (a documented CCO format) or a **live AWS scan**.
-* Every row becomes a normalized `CostLineItem`. Resource keys are normalized, so a billing line, an inventory record, and a scanned resource match.
-* Streams rows in batches of 1,000. Rejects bad rows with reasons, and refuses a file uploaded twice (SHA-256).
+- **Four billing formats:** AWS CUR legacy, CUR 2.0, FOCUS 1.x, and Azure cost exports. CSV, JSON, or gzip. Detected from the header row.
+- **Inventory JSON** (a documented CCO format) or a **live AWS scan**.
+- Every row becomes a normalized `CostLineItem`. Resource keys are normalized, so a billing line, an inventory record, and a scanned resource match.
+- Streams rows in batches of 1,000. Rejects bad rows with reasons, and refuses a file uploaded twice (SHA-256).
 
 </div>
 
@@ -162,10 +162,10 @@ Recorded on the public URL: upload 4 files → 19 findings → evidence and fix 
 
 ## Cost: what each finding is worth
 
-* **Billed cost first.** When a billing export covers the resource, its cost is the resource's billed cost over the last 30 days of billing data.
-* **List-price estimate otherwise.** A bundled price table covers EBS and snapshots by GB-month, EC2 by instance type, Elastic IPs, load balancers, NAT gateways, and the Azure equivalents. Each finding says which source it used.
-* **Severity follows money:** high from 100 USD a month, medium from 20 USD, low below.
-* **Realized savings:** when a finding resolves because its resource is gone, its monthly cost counts as saved.
+- **Billed cost first.** When a billing export covers the resource, its cost is the resource's billed cost over the last 30 days of billing data.
+- **List-price estimate otherwise.** A bundled price table covers EBS and snapshots by GB-month, EC2 by instance type, Elastic IPs, load balancers, NAT gateways, and the Azure equivalents. Each finding says which source it used.
+- **Severity follows money:** high from 100 USD a month, medium from 20 USD, low below.
+- **Realized savings:** when a finding resolves because its resource is gone, its monthly cost counts as saved.
 
 From the live AWS demo: monthly waste went from **18.96 USD** to **15.23 USD**, and realized savings from **0.00** to **3.78 USD a month** (3.65 + 0.08 + 0.05).
 
@@ -175,10 +175,10 @@ From the live AWS demo: monthly waste went from **18.96 USD** to **15.23 USD**, 
 
 <div class="small">
 
-* **Read-only IAM policy**, and a test fails if any action is not `Describe`, `Get`, or `List`.
-* **Never executes.** CCO has no code path that runs a fix.
-* **Strict identifiers.** Each ID must match its pattern, or the finding is `blocked` with no commands. Every value is also shell-quoted. The tests cover `vol-1; rm -rf /`, `$(whoami)`, backticks, and newlines.
-* **Dry run by default. Precheck and confirm** before each action. **Backup before delete.**
+- **Read-only IAM policy**, and a test fails if any action is not `Describe`, `Get`, or `List`.
+- **Never executes.** CCO has no code path that runs a fix.
+- **Strict identifiers.** Each ID must match its pattern, or the finding is `blocked` with no commands. Every value is also shell-quoted. The tests cover `vol-1; rm -rf /`, `$(whoami)`, backticks, and newlines.
+- **Dry run by default. Precheck and confirm** before each action. **Backup before delete.**
 
 </div>
 
@@ -223,8 +223,8 @@ if check available aws ec2 describe-volumes --region us-east-1 \
 
 <div class="small">
 
-* FastAPI generates the OpenAPI 3.1 contract; the dashboard's TypeScript types are **generated** from it.
-* **CI fails on contract drift.**
+- FastAPI generates the OpenAPI 3.1 contract; the dashboard's TypeScript types are **generated** from it.
+- **CI fails on contract drift.**
 
 </div>
 
@@ -292,10 +292,11 @@ Terraform deploy to `eu-north-1`, 3 tagged waste resources, scan from the dashbo
 | Same suite on PostgreSQL 16 | 410 pass |
 | Golden dataset | `POST /demo/seed` gives exactly the 19 documented findings (416.48 USD a month); the after-fix inventory resolves exactly 4 |
 | Worked example | Design section 18 replayed against moto, row for row |
-| Dashboard tests (Vitest) | **72 pass**, plus oxlint with jsx-a11y and strict TypeScript |
+| Dashboard tests (Vitest) | **73 pass**, plus oxlint with jsx-a11y and strict TypeScript |
 | End to end | Playwright journeys in a real browser; the demo video is a scripted Playwright run on the live URL; Docker smoke test on PostgreSQL |
 | Infrastructure | `terraform validate`, ShellCheck on every script |
-| Code review | 4 review agents commented; every comment fixed and recorded |
+| Performance (N1) | 100,000 CUR rows in 2.7 s; findings list p95 15 ms with 10,000 findings |
+| Reviews | A design review before the build (12 fixes); 4 code review agents after M6, every comment fixed |
 
 **CI runs 6 jobs on every push, and all are green.**
 
@@ -305,14 +306,14 @@ Terraform deploy to `eu-north-1`, 3 tagged waste resources, scan from the dashbo
 
 <div class="small">
 
-* **One tool, Claude Code, wrote every file.** The human edited nothing. The human decided, reviewed, and signed in to AWS.
-* **Spec first.** A planning session wrote a constitution, requirements with IDs, a design with sequence diagrams, and an ordered task list with "done when" checks (about 3,300 lines) before any code.
-* **Audit trail.** A prompt hook logs every prompt verbatim with the elapsed time, redacts credentials, and keeps a pausable build timer: 12 planning prompts and 13 build prompts.
-* **What worked:** tests first for core logic, a golden dataset, review agents in parallel, and failing on warnings (that caught a leaked database connection).
-* **What did not, at first:**
-  * The first boot of a t3.small was throttled: standard CPU credits start at zero, so we switched to unlimited.
-  * SSM Run Command is denied in this AWS project, so redeploys replace the instance instead.
-  * A one-slice donut chart showed a gap.
+- **One tool, Claude Code, wrote every file.** The human edited nothing. The human decided, reviewed, and signed in to AWS.
+- **Spec first.** A planning session wrote a constitution, requirements with IDs, a design with sequence diagrams, and an ordered task list with "done when" checks (about 3,300 lines) before any code.
+- **Audit trail.** A prompt hook logs every prompt verbatim with the elapsed time, redacts credentials, and keeps a pausable build timer: 12 planning prompts and 14 build prompts.
+- **What worked:** tests first for core logic, a golden dataset, review agents in parallel, and failing on warnings (that caught a leaked database connection).
+- **What did not, at first:**
+  - The first boot of a t3.small was throttled: standard CPU credits start at zero, so we switched to unlimited.
+  - SSM Run Command is denied in this AWS project, so redeploys replace the instance instead.
+  - A one-slice donut chart showed a gap.
 
 </div>
 
@@ -328,13 +329,14 @@ Terraform deploy to `eu-north-1`, 3 tagged waste resources, scan from the dashbo
 | M6 live AWS scanner | 5:05 | 1:19 |
 | Code review by 4 agents, all fixed | | 2:20 |
 | M7 Docker, Terraform, deploy | 5:45 | 2:38 |
-| M8 live demo, then teardown | 6:10 | 2:44 |
-| M9 docs, deck, and demo video; M10 submission | 7:05 | **4:36** |
+| M8 live demo | 6:10 | 2:42 |
+| M9 docs, deck, and demo video | 6:45 | **4:33** |
+| M10 teardown and closing the AWS project | 7:05 | after the evaluation |
 
-* **Demo AWS spend:** about 11 minutes of resources, under 0.02 USD, paid from Free plan credits.
-* **Demo teardown verified:** `verify_teardown.sh` printed `CLEAN` for `eu-north-1`, `us-east-1`, and IAM.
-* **Live for evaluators:** a public instance with the demo data, about 0.70 USD a day until the evaluation ends.
-* **When the evaluation ends:** `teardown.sh` deletes the instance, `verify_teardown.sh` must print `CLEAN`, and the AWS project and its management account are closed.
+- **Demo AWS spend:** about 11 minutes of resources, under 0.02 USD, paid from Free plan credits.
+- **Demo teardown verified:** `verify_teardown.sh` printed `CLEAN` for `eu-north-1`, `us-east-1`, and IAM.
+- **Live for evaluators:** a public instance with the demo data, about 0.70 USD a day until the evaluation ends.
+- **When the evaluation ends:** `teardown.sh` deletes the instance, `verify_teardown.sh` must print `CLEAN`, and the AWS project and its management account are closed.
 
 </div>
 
@@ -361,14 +363,14 @@ Terraform deploy to `eu-north-1`, 3 tagged waste resources, scan from the dashbo
 
 <div class="links">
 
-* **Live app:** http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com (demo data loaded; upload the files in `samples/`)
-* **Slides and video:** https://gunaas1993.github.io/cloud-cost-optimizer/deck/
-* **Code:** https://github.com/gunaas1993/cloud-cost-optimizer
-* **Reviewing with an AI agent?** Point it at `AGENTS.md`: links, a 5-minute check of every claim, and a map of the code.
-* **Run it locally:** `docker compose up --build -d`, then open http://localhost:8000 and click **Load demo data**.
+- **Live app:** http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com (demo data loaded; upload the files in `samples/`)
+- **Slides and video:** https://gunaas1993.github.io/cloud-cost-optimizer/deck/
+- **Code:** https://github.com/gunaas1993/cloud-cost-optimizer
+- **Reviewing with an AI agent?** Point it at `AGENTS.md`: links, a 5-minute check of every claim, and a map of the code.
+- **Run it locally:** `docker compose up --build -d`, then open http://localhost:8000 and click **Load demo data**.
 
 </div>
 
 <br>
 
-<span class="small muted">Prompt log: `prompts.md` · Specs: `specs/` · Live AWS demo evidence: `docs/live-demo.md` · Teardown: `docs/teardown-report.md`</span>
+<span class="small muted">Prompt log: `prompts.md` · Specs: `specs/` · AWS runbook: `specs/04-aws-runbook.md` · Live AWS demo evidence: `docs/live-demo.md` · Teardown: `docs/teardown-report.md`</span>

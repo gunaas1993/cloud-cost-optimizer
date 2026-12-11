@@ -1,7 +1,10 @@
 # Prompt log
 
 Every prompt the human sent to Claude Code for this project, verbatim and in order.
-The `UserPromptSubmit` hook in `.claude/hooks/log_prompt.py` appends each build prompt.
+`.claude/hooks/log_prompt.py` writes each build entry: the number, the time, the elapsed time, and the prompt.
+It runs as a `UserPromptSubmit` hook when Claude Code starts in this folder. The build ran in the planning session,
+which started outside the folder, where the hook does not fire, so the agent ran the same script with each prompt.
+Entries 8 and 9 were appended by hand (see the audit note after entry 9). The agent's replies are not kept here.
 Strings that look like AWS credentials are replaced with `[REDACTED ...]`.
 
 ## Summary
@@ -11,10 +14,10 @@ Reviewed in task T9.4 on 2026-12-11. Session 0 is present, and every build promp
 | Item | Value |
 |---|---|
 | Session 0 (planning) | 15 entries: 12 prompts (2 of them answers to the agent's questions) and 3 built-in commands |
-| Session 1 (build) | 13 prompts (prompts 7 and 12 hold answers to the agent's questions), plus 2 audit notes written by the agent |
+| Session 1 (build) | 14 prompts (prompts 7 and 12 hold answers to the agent's questions), plus 2 audit notes written by the agent |
 | MVP reached | Elapsed 1:03, at 2026-12-11 00:10 +0100: milestones M0 to M5 done, the dashboard running on demo data |
-| Elapsed so far | 4h 36m when the docs, deck, and demo video were finished (prompt 13). The timer was paused overnight, from 01:29 to 12:58. From prompt 8 on, it pauses at the end of every turn and resumes with the next prompt. |
-| Total elapsed | Recorded here when the timer stops (playbook prompt 14) |
+| Elapsed so far | 4h 33m when the docs, deck, and demo video were finished (prompt 13). Prompt 14 was a final check of the repository. The timer was paused overnight, from 01:29 to 12:58. From prompt 8 on, it pauses at the end of every turn and resumes with the next prompt. |
+| Total elapsed | Recorded here when the timer stops, after the AWS project is closed |
 
 ## Session 0: planning
 
@@ -301,4 +304,16 @@ A: AWS DNS name, HTTP (Recommended). http://ec2-...eu-north-1.compute.amazonaws.
 
 ```text
 Okay, we are reaching to the end of the project work now. So I see the hosted URL. Everything looks good, great. Finalize all the changes, update all. They read me, documents, script and everything because eventually I'm going to land, finalize this project, put this in a GitHub, you are, and then share it with many other people to review this project and when they review, they should be, their agent should be quickly be able to access this. and get access to the presentation sites and demo everything, right? In the demo, fill in all the content, leave no placeholders, and once the slides are ready, in one of the slides, I want you to record the product experience, which has hosted now in the public URL, take it, upload certain files, do the findings, remedyate certain findings, demonstrate all the features that you have built on the UI, make a proper professional demo. And then once you have the video, put it on the slide in one of the slides. And then the remaining slides can be textual with images and everything, what your quality does. So finally, give me the sides link, I will review it. And then, uh, I think the court review and everything else is already done. Finalize all the instructions, prompt instructions, agent instructions and everything. Uh, tighten all of it, and then prepare for closure. We are gonna put ship all of them into a get hub, you are. Push and update the GitWRL and tell me once you are ready. I will review the slides and then I'll bring the evaluators to evaluate the project. I think that could be the end of it. For my end, the demo looks good. I play with your product. It's looking fantastic. I just want a proper slight and video so that the product experiences will adopt it.
+```
+
+### 14 · 2026-12-11 16:50 +0100 · Elapsed 4h 33m
+
+```text
+Everything looks good, including the video. Before we wrap up, please do one final pass through the repository and confirm the following:
+
+Easy access & organization: Are the slides, the runbook (how-to-run guide), and the agent instructions clearly located and easy to find in the repo?
+
+Evaluator readiness: Is the repository fully polished, complete, and ready to hand off to an evaluator?
+
+Context capture: Is the agent able to capture all the key information from when the group started? Please answer yes or no.
 ```

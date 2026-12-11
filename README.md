@@ -9,14 +9,16 @@ CCO finds the cloud resources you pay for but do not use: unattached disks, idle
 | | |
 |---|---|
 | **Live app** | [http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com](http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com): demo data loaded, uploads and the live AWS scan enabled. Plain HTTP; it runs until the evaluation ends. |
-| **Slides, with the demo video** | [gunaas1993.github.io/cloud-cost-optimizer/deck](https://gunaas1993.github.io/cloud-cost-optimizer/deck/) (arrow keys to move, F for full screen). Also as [PDF](docs/deck/deck.pdf) and [PowerPoint](docs/deck/deck.pptx), with the video embedded. |
-| **Demo video** | [cco-demo.mp4](https://gunaas1993.github.io/cloud-cost-optimizer/deck/media/cco-demo.mp4), about 4 minutes, recorded on the live app by [scripts/demo/record_demo.py](scripts/demo/record_demo.py) |
-| **Reviewing with an AI agent?** | Point it at [AGENTS.md](AGENTS.md): every link, a 5-minute check of each claim, and a map of the code |
-| **Submission summary** | [docs/submission.md](docs/submission.md). Every human prompt, with elapsed time: [prompts.md](prompts.md) |
+| **Slides, with the demo video** | [gunaas1993.github.io/cloud-cost-optimizer/deck](https://gunaas1993.github.io/cloud-cost-optimizer/deck/) (arrow keys to move, F for full screen). Also as [PDF](docs/deck/deck.pdf) and [PowerPoint](docs/deck/deck.pptx) (the PowerPoint embeds the video). Source: [docs/deck/](docs/deck/). |
+| **Demo video** | [cco-demo.mp4](https://gunaas1993.github.io/cloud-cost-optimizer/deck/media/cco-demo.mp4), 3 minutes, recorded on the live app by [scripts/demo/record_demo.py](scripts/demo/record_demo.py) |
+| **Run it yourself** | [Quick start](#quick-start) (3 commands), [Docker](#docker-quick-start), or [deploy to AWS](#deploy-and-teardown-on-aws). The AWS runbook, from sign-in to teardown and closing the project: [specs/04-aws-runbook.md](specs/04-aws-runbook.md) |
+| **Reviewing with an AI agent?** | Point it at [AGENTS.md](AGENTS.md): every link, a 5-minute check of each claim, and a map of the code. The build agent's own instructions are in [CLAUDE.md](CLAUDE.md). |
+| **Submission summary** | [docs/submission.md](docs/submission.md) |
+| **History from the start** | [prompts.md](prompts.md): every human prompt, verbatim, from the planning session through the build, with elapsed time. The plan it followed: [specs/](specs/) |
 
 [![The demo video: upload, detect, fix, and confirm the savings](docs/deck/media/cco-demo-poster.jpg)](https://gunaas1993.github.io/cloud-cost-optimizer/deck/media/cco-demo.mp4)
 
-**To see detection work on the live app,** upload files from [samples/](samples/) on the Data Sources page. Then upload [samples/aws_inventory_after_fix.json](samples/aws_inventory_after_fix.json), the inventory after the remediation script ran: 4 findings resolve as `remediated`, and 154.84 USD a month shows as realized savings. `POST /api/v1/demo/seed` puts the demo data back.
+**To see detection work on the live app,** upload files from [samples/](samples/) on the Data Sources page. Then upload [samples/aws_inventory_after_fix.json](samples/aws_inventory_after_fix.json), the inventory after the remediation script ran: 4 findings resolve as `remediated`, and 154.84 USD a month shows as realized savings. `POST /api/v1/demo/seed` puts the demo data back. To write your own inventory file, see [docs/inventory-format.md](docs/inventory-format.md).
 
 ## How it works
 
@@ -231,6 +233,7 @@ make test    # backend pytest and dashboard Vitest
 make lint    # Ruff, oxlint with jsx-a11y, and the TypeScript type check
 make smoke   # the Docker image against PostgreSQL
 uv run scripts/screenshots.py   # browser journeys with Playwright (build the dashboard first)
+uv run --project backend python scripts/perf_check.py   # requirement N1: ingest speed and API latency
 ```
 
 | Suite | What it covers | Result |
@@ -242,17 +245,18 @@ uv run scripts/screenshots.py   # browser journeys with Playwright (build the da
 | Contract | CI regenerates `docs/openapi.json` and the TypeScript types and fails on any difference | Pass |
 | Smoke and E2E | Docker image with PostgreSQL; Playwright journeys in a real browser; the demo video is a scripted Playwright run on the live app | Pass |
 | Infrastructure | `terraform fmt` and `validate`, ShellCheck on every script | Pass |
+| Performance (N1) | `scripts/perf_check.py`: a 100,000-row CUR upload, then `GET /findings` 200 times with 10,000 findings, in-process on a laptop | 2.7 s to ingest (target 30 s); p95 15 ms (target 300 ms) |
 
-CI runs all of these on every push.
+CI runs all of these on every push, except the Playwright journeys, the demo recording, and the performance check, which are run by hand.
 
 ## How this project was built with AI
 
 This project was built for the Andela 2026 New Hire Challenge. One AI tool, Claude Code, wrote every file, including the code, tests, specs, scripts, Terraform, and these docs. The human did not edit any file. The human made decisions, reviewed checkpoints, and ran the AWS login.
 
 * **Spec first.** A planning session wrote [specs/](specs/) before any code: a constitution of non-negotiable rules, requirements with IDs, the design with sequence diagrams, the ordered tasks with budgets and "done when" checks, the AWS runbook, and the session playbook. The build followed the task list in order, and each task's commit cites its requirements.
-* **Audit log.** [prompts.md](prompts.md) records every human prompt verbatim with its time and the elapsed build time. A `UserPromptSubmit` hook in [.claude/hooks/](.claude/hooks/) appends each prompt, redacts anything that looks like an AWS credential, and keeps the build timer, which can be paused overnight.
+* **Audit log.** [prompts.md](prompts.md) records every human prompt verbatim with its time and the elapsed build time. A script in [.claude/hooks/](.claude/hooks/) appends each prompt, redacts anything that looks like an AWS credential, and keeps the build timer, which pauses between turns. It is a `UserPromptSubmit` hook; this build ran in a session started outside the folder, where the hook does not fire, so the agent ran the script with each prompt.
 * **Tests before code** for parsers, rules, cost attribution, validators, and templates. A golden dataset pins the exact expected findings.
-* **Review by agents.** After the build, four review agents read the code and wrote comments only, and the building agent fixed all of them. [docs/reviews/code-review-1.md](docs/reviews/code-review-1.md) records each comment and how it was resolved.
+* **Review by agents.** Before any code, a review agent checked the design and found 12 issues to fix ([docs/reviews/design-review-0.md](docs/reviews/design-review-0.md)). After milestone M6 (the MVP and the live scanner), four review agents read the code and wrote comments only, and the building agent fixed all of them ([docs/reviews/code-review-1.md](docs/reviews/code-review-1.md)). The later Docker, Terraform, deploy, and demo work was checked by ShellCheck, `terraform validate`, the Docker smoke test, and the real AWS runs, not by a second agent review.
 
 | Milestone | Budget, clock at end | Actual clock at end |
 |---|---|---|
@@ -262,7 +266,8 @@ This project was built for the Andela 2026 New Hire Challenge. One AI tool, Clau
 | M7 Docker, Terraform, deploy | 5:45 | 2:38 |
 | M8 live demo | 6:10 | 2:42 |
 | Public evaluation instance | | 3:54 |
-| M9 docs, deck, and demo video; M10 submission | 7:05 | 4:36 |
+| M9 docs, deck, and demo video | 6:45 | 4:33 |
+| M10 teardown and closing the AWS project | 7:05 | after the evaluation |
 
 ## Limitations and next steps
 

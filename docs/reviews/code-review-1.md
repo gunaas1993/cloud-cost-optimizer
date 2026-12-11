@@ -14,8 +14,8 @@ The review criteria were the same for all four:
 |---|---|---|
 | 1 | Ingestion and data layer: parsers, inventory, models, migrations, ingestion service | `0380732` |
 | 2 | Rules, pricing, analysis, and remediation | `daab42e` |
-| 3 | HTTP API, app wiring, query services, live AWS scanner, IAM policy | `0380732` |
-| 4 | Dashboard, its tests, build, and CI | the commit that adds this file |
+| 3 | HTTP API, app wiring, query services, live AWS scanner, IAM policy | `0380732`, `10c333e` |
+| 4 | Dashboard, its tests, build, and CI | `5879545`, the commit that adds this file |
 
 ## Backend (reviewers 1 to 3)
 

@@ -76,12 +76,12 @@ terraform init
 terraform apply \
   -var "aws_region=eu-north-1" \
   -var "operator_cidr=$(curl -s https://checkip.amazonaws.com)/32" \
-  -var "git_repo_url=https://github.com/<user>/cloud-cost-optimizer.git" \
+  -var "git_repo_url=https://github.com/gunaas1993/cloud-cost-optimizer.git" \
   -var "git_ref=main" \
   -var "public_access=false"   # true with PUBLIC_ACCESS=1
 ```
 
-Then it waits until `curl <app_url>/healthz` returns `ok`. `app_url` is the Elastic IP's public DNS name, so it stays the same across a stop and start. The first boot takes about 5 minutes because the instance builds the image. To ship a new commit without replacing the instance, run `scripts/deploy/redeploy.sh`.
+Then it waits until `curl <app_url>/healthz` returns `ok`. `app_url` is the Elastic IP's public DNS name, so it stays the same across a stop and start. The first boot takes about 5 minutes because the instance builds the image. To ship a new commit without replacing the instance, run `scripts/deploy/redeploy.sh`. It needs SSM Run Command, which returns `AccessDenied` in this AWS project, so here redeploy with `terraform apply -replace=aws_instance.app` instead.
 
 If your IP address changes (for example, a different network), run `terraform apply` again with the new `operator_cidr`.
 
@@ -93,13 +93,15 @@ Deploy with `LIVE_DEMO_THRESHOLDS=1`, so the rules count minutes-old demo resour
 2. **Human:** open the dashboard, go to Data Sources, and start an AWS scan of `eu-north-1`.
 3. **Agent:** confirm 4 findings: one unattached volume, one idle Elastic IP, one orphaned snapshot, and the idle CCO instance.
 4. **Human:** select the 3 demo findings and click "Download script".
-5. **Agent:** run the script with `DRY_RUN=1` using profile `cco`. **Human:** run `DRY_RUN=0 AWS_PROFILE=cco bash remediation-plan.sh` in your own terminal and answer `y` at each prompt.
+5. **Agent:** run the script with `DRY_RUN=1` using profile `cco`. **Human:** run `DRY_RUN=0 AWS_PROFILE=cco bash remediation-plan.sh` in your own terminal and answer `y` at each prompt. (On 2026-12-11 the human approved in prompt 7 that the agent run it and answer `y`; see `docs/live-demo.md`.)
 6. **Human:** scan again. The 3 findings show `resolved`, and realized savings are above 0.
 7. **Agent:** capture screenshots and write `docs/live-demo.md`.
 
 ## 8. Teardown and closing the project (milestone M10)
 
 Do this when the evaluation ends. (Changed during the build, prompt 12: a public instance stays up for evaluators. The first teardown, right after the demo, is in `docs/teardown-report.md`.)
+
+Run the teardown from the machine that deployed: Terraform state is local (`infra/terraform/terraform.tfstate`, not committed). Without it, `teardown.sh` skips the stack, and `verify_teardown.sh` lists the instance and Elastic IP that are left; delete those by the tag `project=cco`, then verify again.
 
 1. **Agent:** `scripts/teardown.sh`. It deletes any resource tagged `cco:demo=true`, deletes the backup snapshots that the demo remediation script created (tagged `cco:backup-of`), and runs `terraform destroy`.
 2. **Agent:** `scripts/verify_teardown.sh`. It checks `eu-north-1` and `us-east-1`. It must print `CLEAN` and exit 0. Save the output to `docs/teardown-report.md`.

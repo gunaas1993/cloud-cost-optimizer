@@ -8,11 +8,14 @@ Cloud Cost Optimizer & Remediation Engine (CCO) was built for the Andela 2026 Ne
 |---|---|
 | Live app (demo data loaded) | http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com |
 | Slides, with the demo video | https://gunaas1993.github.io/cloud-cost-optimizer/deck/ |
-| Demo video (MP4, about 4 minutes) | https://gunaas1993.github.io/cloud-cost-optimizer/deck/media/cco-demo.mp4 |
+| Demo video (MP4, 3 minutes) | https://gunaas1993.github.io/cloud-cost-optimizer/deck/media/cco-demo.mp4 |
 | Deck files | [docs/deck/deck.pdf](docs/deck/deck.pdf), [docs/deck/deck.pptx](docs/deck/deck.pptx), source [docs/deck/deck.md](docs/deck/deck.md) |
 | Submission summary | [docs/submission.md](docs/submission.md) |
 | Every human prompt, with elapsed time | [prompts.md](prompts.md) |
-| Requirements, design, tasks | [specs/](specs/): `01-requirements.md` has IDs; `03-tasks.md` maps each requirement to its tasks |
+| Requirements, design, tasks | [specs/](specs/): `01-requirements.md` has IDs; `03-tasks.md` maps each requirement group to its tasks |
+| How to run it: locally, in Docker, or on AWS | [README, Quick start](README.md#quick-start). The AWS runbook, from sign-in to teardown and closing the project: [specs/04-aws-runbook.md](specs/04-aws-runbook.md) |
+| The build agent's instructions | [CLAUDE.md](CLAUDE.md): project status, rules, and commands |
+| History from the start | [prompts.md](prompts.md) has every human prompt, planning (Session 0) and build. [specs/05-execution-playbook.md](specs/05-execution-playbook.md) has the session plan and how it went. [docs/reviews/design-review-0.md](docs/reviews/design-review-0.md) and [docs/reviews/code-review-1.md](docs/reviews/code-review-1.md) record the agent reviews. The agent's chat replies are not kept; each task's notes and commit message record what it did. |
 
 ## Check the claims in 5 minutes
 
@@ -36,7 +39,9 @@ make lint                      # Ruff, oxlint, and the TypeScript type check
 cd backend && uv run pytest tests/golden -q   # the sample data gives exactly samples/EXPECTED_FINDINGS.md
 ```
 
-To see detection work, upload files from [samples/](samples/) on the Data Sources page. `aws_inventory_after_fix.json` is the inventory after the remediation script ran. Uploading it resolves 4 findings as `remediated` and books 154.84 USD a month of realized savings.
+To see detection work, upload files from [samples/](samples/) on the Data Sources page. `aws_inventory_after_fix.json` is the inventory after the remediation script ran. Uploading it resolves 4 findings as `remediated` and books 154.84 USD a month of realized savings. The inventory file format is in [docs/inventory-format.md](docs/inventory-format.md).
+
+Requirement N1 (ingest speed and API latency): `uv run --project backend python scripts/perf_check.py`.
 
 ## Where things are
 
