@@ -198,15 +198,17 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T7.3** Write the Terraform in `infra/terraform/` as described in D13, plus `scripts/deploy/redeploy.sh`. Add `terraform fmt -check` and `terraform validate` to CI.
   * Refs: R9.3, N2
   * Done when: `terraform validate` passes and `terraform plan` shows only the expected resources.
-- [ ] **T7.4** Deploy. The human confirms `aws sts get-caller-identity --profile cco` works. The agent runs `terraform apply` in `eu-north-1` with `operator_cidr` set to the human's current IP, then waits for `/healthz` on the output URL.
+- [x] **T7.4** Deploy. The human confirms `aws sts get-caller-identity --profile cco` works. The agent runs `terraform apply` in `eu-north-1` with `operator_cidr` set to the human's current IP, then waits for `/healthz` on the output URL.
   * Refs: R9.3
   * Done when: the dashboard loads from the public URL, and `curl` from another IP address fails or times out.
+  * Result (2026-12-11): healthy about 5 minutes after launch. From the operator IP, `/healthz`, `/readyz`, `/api/v1/meta`, and the dashboard answer, and port 22 is closed. The security group has one ingress rule, TCP 80 from a /32. HTTP probes from two outside networks (check-host.net nodes in Iran and Japan) timed out.
+  * Note: in this project, SSM Run Command returns `AccessDenied` for the operator role, so `scripts/deploy/redeploy.sh` cannot run here. Redeploy with `terraform apply -replace=aws_instance.app` instead.
 
 **Checkpoint M7:** push. Report the URL, instance ID, and cost per hour.
 
 ## M8. Live demo and evidence (P1)
 
-- [ ] **T8.1** Write `scripts/demo/seed_waste.sh` and its cleanup by tag inside `teardown.sh`. The cleanup also covers the backup snapshots that remediation scripts create (`cco:backup-of`).
+- [x] **T8.1** Write `scripts/demo/seed_waste.sh` and its cleanup by tag inside `teardown.sh`. The cleanup also covers the backup snapshots that remediation scripts create (`cco:backup-of`).
   * Refs: D14
   * Done when: the script creates the three demo resources with both tags.
 - [ ] **T8.2** Run the demo sequence in D14. Capture screenshots into `docs/screenshots/live-*.png`. Record the scan results and the script output in `docs/live-demo.md`.

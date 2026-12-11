@@ -97,9 +97,10 @@ resource "aws_instance" "app" {
     http_endpoint               = "enabled"
   }
 
-  # Standard credits: a busy CPU slows down instead of adding surplus charges.
+  # Unlimited credits: T3 standard mode starts with no credits, which would throttle the
+  # first-boot image build to the 20% baseline. Surplus use costs cents for this demo.
   credit_specification {
-    cpu_credits = "standard"
+    cpu_credits = "unlimited"
   }
 
   root_block_device {
