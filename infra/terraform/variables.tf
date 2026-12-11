@@ -14,6 +14,12 @@ variable "operator_cidr" {
   }
 }
 
+variable "public_access" {
+  description = "Open port 80 to the whole internet, for evaluators, instead of operator_cidr only."
+  type        = bool
+  default     = false
+}
+
 variable "git_repo_url" {
   description = "Public Git repository the instance clones and builds."
   type        = string

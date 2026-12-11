@@ -22,15 +22,16 @@ data "aws_subnets" "default" {
 
 resource "aws_security_group" "app" {
   name_prefix = "cco-app-"
-  description = "CCO dashboard: HTTP from the operator only, no SSH"
+  description = "CCO dashboard: HTTP only, no SSH"
   vpc_id      = data.aws_vpc.default.id
 
+  # The operator's /32 by default. public_access opens it to everyone for the evaluation.
   ingress {
-    description = "HTTP from the operator"
+    description = var.public_access ? "HTTP from anyone (public evaluation)" : "HTTP from the operator"
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
-    cidr_blocks = [var.operator_cidr]
+    cidr_blocks = [var.public_access ? "0.0.0.0/0" : var.operator_cidr]
   }
 
   egress {
@@ -117,5 +118,15 @@ resource "aws_instance" "app" {
   # A newer Ubuntu image must not replace a running instance on the next apply.
   lifecycle {
     ignore_changes = [ami]
+  }
+}
+
+# A fixed address, so the public DNS name in app_url survives a stop and start.
+resource "aws_eip" "app" {
+  domain   = "vpc"
+  instance = aws_instance.app.id
+
+  tags = {
+    Name = "cco-app"
   }
 }

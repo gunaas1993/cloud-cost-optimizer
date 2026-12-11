@@ -1,6 +1,6 @@
 output "app_url" {
-  description = "Dashboard and API, reachable only from operator_cidr."
-  value       = "http://${aws_instance.app.public_ip}"
+  description = "Dashboard and API: the Elastic IP's public DNS name."
+  value       = "http://${aws_eip.app.public_dns}"
 }
 
 output "instance_id" {
@@ -9,6 +9,6 @@ output "instance_id" {
 }
 
 output "public_ip" {
-  description = "The instance's public IPv4 address."
-  value       = aws_instance.app.public_ip
+  description = "The Elastic IP address."
+  value       = aws_eip.app.public_ip
 }

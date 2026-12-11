@@ -275,3 +275,24 @@ Updated profile cco to use arn:aws:sts::[REDACTED ACCOUNT ID]:assumed-role/Accou
 Use "--profile cco" to use the new credentials, such as "aws sts get-caller-identity --profile cco"
 gunaas@Gunaalans-MacBook-Pro workspace %
 ```
+
+### 11 · 2026-12-11 14:58 +0100 · Elapsed 3h 41m
+
+```text
+well it looks good - i'm unable to test fully - say for instance the scan detenved nothing because AWS account is inew - maybe i wanna upload some files and see the detection working 
+
+
+but before that - instaead of urnning locally - can we not host it in EC2 we have in AWS account and access it from a dns url ? 
+
+because this assignment will be tested by evaluators by visitng the url
+```
+
+### 12 · 2026-12-11 15:01 +0100 · Elapsed 3h 44m
+
+```text
+(Answers to the agent's two questions, chosen in the question dialog)
+Q: For evaluators to visit it, the EC2 dashboard must be open to the whole internet. The spec forbids that today: only your IP may reach it. Anyone with the URL could then upload files, load demo data, and change findings. It also stays up until evaluation ends, at about USD 0.70 a day from your Free plan credits, so closing the AWS project moves to after evaluation. How should the public instance handle the live AWS scan?
+A: Keep scan on. Evaluators can scan the hosting AWS project themselves; anyone with the URL sees that project's account ID and resource list.
+Q: Which kind of URL should evaluators get for the hosted dashboard?
+A: AWS DNS name, HTTP (Recommended). http://ec2-...eu-north-1.compute.amazonaws.com, with a fixed Elastic IP so the name survives a restart.
+```

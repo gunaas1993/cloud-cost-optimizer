@@ -38,3 +38,11 @@ ENV
 
 # 5. Build and start. The app applies database migrations when it starts.
 docker compose up -d --build
+
+# 6. Load the demo data, so the first visitor sees findings. A failure here leaves an empty
+#    dashboard, whose Load demo data button does the same.
+for _ in $(seq 1 60); do
+  curl -fsS http://localhost/readyz && break
+  sleep 5
+done
+curl -fsS -X POST http://localhost/api/v1/demo/seed || true
