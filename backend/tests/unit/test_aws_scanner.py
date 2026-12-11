@@ -259,6 +259,13 @@ def test_aws_errors_name_what_to_fix(error, message):
     assert str(raised.value).startswith(message)
 
 
+def test_the_aws_login_credential_provider_can_load():
+    """`aws login` profiles (constitution 8.2) use botocore's login provider, which needs the CRT."""
+    from botocore.compat import HAS_CRT
+
+    assert HAS_CRT, "install boto3[crt], or `aws login` profiles fail with MissingDependency"
+
+
 def test_missing_permission_mid_scan_stops_with_its_name(aws, monkeypatch):
     real_client = aws.client
 

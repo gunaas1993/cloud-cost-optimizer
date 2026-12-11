@@ -99,7 +99,8 @@ def aws_errors(service: str, operation: str, region: str) -> Iterator[None]:
     except (NoCredentialsError, TokenRetrievalError) as error:
         raise ScanError(
             "No usable AWS credentials. Sign in (for example `aws login --profile cco`) "
-            "or attach the CCO instance role, then scan again."
+            "and start CCO with AWS_PROFILE set, or attach the CCO instance role, then "
+            "scan again. In Docker, add docker-compose.aws.yml to mount your sign-in."
         ) from error
     except ClientError as error:
         code = error.response.get("Error", {}).get("Code", "Unknown")

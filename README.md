@@ -108,6 +108,15 @@ make smoke                     # or: build, start, and check health, demo seed, 
 
 The image builds the dashboard in a Node stage and runs the API and the built dashboard as a non-root user, with a health check. The app applies database migrations when it starts. Stop it with `docker compose down` (add `-v` to delete the database volume).
 
+**Live AWS scan.** The container cannot see your `~/.aws` sign-in, so **Start scan** reports "No usable AWS credentials". To scan your account from the container, add the override file, which mounts `~/.aws` and sets `AWS_PROFILE=cco`:
+
+```bash
+aws login --profile cco
+docker compose -f docker-compose.yml -f docker-compose.aws.yml up -d --build
+```
+
+Without Docker, start the API with the profile set: `AWS_PROFILE=cco CCO_DEMO_MODE=true make dev`.
+
 ## API examples
 
 Every response is JSON except the plan script. Errors share one envelope, `{"error": {"code", "message", "details"}}`, and every response carries an `X-Request-ID` header that also appears in the JSON log line. Money values are strings with two decimals, such as `"112.40"`.

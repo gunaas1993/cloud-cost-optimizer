@@ -343,7 +343,7 @@ sequenceDiagram
 | Web framework | FastAPI + Pydantic v2 + pydantic-settings | Generates OpenAPI from typed models, which the API-first design needs |
 | ORM and migrations | SQLAlchemy 2.0 (synchronous) + Alembic | One code path for SQLite and PostgreSQL |
 | PostgreSQL driver | `psycopg` 3 | Current driver for SQLAlchemy 2 |
-| AWS SDK | `boto3` | Live scanner |
+| AWS SDK | `boto3[crt]` | Live scanner. The `crt` extra lets botocore read `aws login` profiles. |
 | Tests | `pytest`, `pytest-cov`, FastAPI `TestClient`, `moto` | `moto` fakes the AWS APIs that the scanner calls |
 | Lint and format | `ruff` | One tool for both |
 | Frontend | React 19 + TypeScript + Vite | Chosen by the human |

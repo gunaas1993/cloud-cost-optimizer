@@ -1,0 +1,14 @@
+# Optional: lets the local container scan AWS with your `aws login` sign-in.
+#   aws login --profile cco
+#   docker compose -f docker-compose.yml -f docker-compose.aws.yml up -d --build
+# The scanner only calls read-only AWS APIs, but the container holds whatever your profile
+# allows. The mount is read-write because botocore refreshes the login token cache in it.
+# Docker Desktop and OrbStack on a Mac map file ownership to the container user. On Linux,
+# run `AWS_PROFILE=cco make dev` instead.
+services:
+  app:
+    environment:
+      AWS_PROFILE: ${AWS_PROFILE:-cco}
+      HOME: /home/cco
+    volumes:
+      - ${HOME}/.aws:/home/cco/.aws
