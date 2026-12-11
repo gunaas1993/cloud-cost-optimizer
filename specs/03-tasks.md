@@ -219,7 +219,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 
 ## M9. Documentation and deck (P0)
 
-- [ ] **T9.1** Write the README: what CCO does, the architecture diagram, the journey map table (design section 2.1) with links to the journey diagrams, quick start (5 commands or fewer), Docker quick start, curl examples, the rules table, the safety model, deploy and teardown, testing, how the project was built with AI (spec-driven, prompt log, hooks), limitations, and next steps.
+- [x] **T9.1** Write the README: what CCO does, the architecture diagram, the journey map table (design section 2.1) with links to the journey diagrams, quick start (5 commands or fewer), Docker quick start, curl examples, the rules table, the safety model, deploy and teardown, testing, how the project was built with AI (spec-driven, prompt log, hooks), limitations, and next steps.
   * Refs: N8
   * Done when: a fresh clone followed by the quick start works.
 - [ ] **T9.2** Write `docs/architecture.md` for human readers. Include, updated to match the final code: the architecture diagram (D1), the module map (D5.2), the 7 user journeys in product view (D2), the 7 solution sequences (D12), the ingestion, analysis, cost attribution, and remediation flows (D7.5, D8.1, D8.2, D8.4, D9.5), the finding lifecycle and landing decisions, the sample records (D6.4), the worked example with its real script (D18), and the deploy and teardown sequences (D13). Add the main decisions with reasons.
