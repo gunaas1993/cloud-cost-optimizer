@@ -188,7 +188,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 
 ## M7. Docker, Terraform, deploy (P1)
 
-- [ ] **T7.1** Write the multi-stage `Dockerfile` (Node build stage, Python runtime stage, non-root user, `HEALTHCHECK`) and `docker-compose.yml` (app, `postgres:16`, named volume, Alembic migration on start). Write `make smoke`.
+- [x] **T7.1** Write the multi-stage `Dockerfile` (Node build stage, Python runtime stage, non-root user, `HEALTHCHECK`) and `docker-compose.yml` (app, `postgres:16`, named volume, Alembic migration on start). Write `make smoke`.
   * Refs: R9.1, R9.2, D15
   * Done when: `make smoke` passes on the laptop with PostgreSQL.
 - [ ] **T7.2** Write `scripts/teardown.sh` and `scripts/verify_teardown.sh` before any cloud resource exists. `teardown.sh` deletes resources tagged `cco:demo=true` and snapshots tagged `cco:backup-of`, then runs `terraform destroy`. The verify script checks `eu-north-1` and `us-east-1` for: instances, volumes, snapshots owned by the account, Elastic IPs, NAT gateways, load balancers, security groups other than `default`, and IAM roles and instance profiles whose names start with `cco`. It exits non-zero if anything remains.

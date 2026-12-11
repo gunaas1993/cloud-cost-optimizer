@@ -211,3 +211,19 @@ Logged by the agent, not a human prompt. It answers prompt 5.
   - M8: the demo
   - M9: the README, architecture notes, and deck
   - M10: teardown and submission
+
+### 6 · 2026-12-11 12:58 +0100 · Elapsed 2h 21m
+
+```text
+Please resume and continue to refinish all the M10 and all the planned work remaining.
+```
+
+### 7 · 2026-12-11 13:02 +0100 · Elapsed 2h 25m
+
+```text
+(Answers to the agent's two questions, chosen in the question dialog)
+Q: M7, M8 and M10 create and then delete AWS resources in eu-north-1 (under USD 1 from credits). Who answers the y/N prompts when the remediation script runs with DRY_RUN=0 against the 3 demo resources?
+A: Agent answers y (Recommended). The agent proceeds with all AWS steps and runs the script itself, piping 'y' for the 3 tagged demo resources only.
+Q: The deck's title slide and docs/submission.md need your name and your Tagle Tag summary. How should I handle them?
+A: Placeholders for now.
+```

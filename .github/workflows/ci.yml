@@ -111,3 +111,14 @@ jobs:
         run: |
           git diff --exit-code -- docs/openapi.json frontend/src/api/schema.d.ts
           test -z "$(git status --porcelain -- docs frontend/src/api)"
+
+  smoke:
+    name: Docker image smoke test (PostgreSQL)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build, start, and check health, demo seed, summary, and dashboard
+        run: bash scripts/smoke.sh
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose logs
