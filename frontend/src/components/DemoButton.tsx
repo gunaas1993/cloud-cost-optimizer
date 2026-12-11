@@ -1,6 +1,6 @@
 import { useMeta, useSeedDemo } from '../api/queries'
 import { Button } from './Button'
-import { errorMessage } from '../lib/errors'
+import { InlineError } from './States'
 
 /** "Load demo data", shown only when the server runs in demo mode (R8.3). */
 export function DemoButton() {
@@ -12,11 +12,7 @@ export function DemoButton() {
       <Button onClick={() => seed.mutate()} disabled={seed.isPending}>
         {seed.isPending ? 'Loading demo data...' : 'Load demo data'}
       </Button>
-      {seed.isError && (
-        <span role="alert" className="text-sm text-red-700">
-          {errorMessage(seed.error)}
-        </span>
-      )}
+      {seed.isError && <InlineError error={seed.error} />}
     </span>
   )
 }

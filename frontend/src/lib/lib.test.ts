@@ -1,11 +1,13 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, unwrap } from '../api/client'
 import { filtersFromParams, withFilter } from '../pages/findings/filters'
 import { errorMessage } from './errors'
-import { formatDateTime, formatMoney, humanize, saveBlob } from './format'
+import { saveBlob } from './download'
+import { formatDateTime, formatMoney, humanize } from './format'
 import { nextSort } from './sort'
-import { pivotTrend } from './trend'
-import { trend } from '../test/fixtures'
+import { hasNoData } from './summary'
+import { OTHER, foldBreakdown, pivotTrend } from './trend'
+import { emptySummary, summary, trend } from '../test/fixtures'
 
 describe('format', () => {
   it('formats money strings as dollars', () => {
@@ -24,28 +26,65 @@ describe('format', () => {
 })
 
 describe('saveBlob', () => {
-  it('clicks a temporary download link', () => {
-    const created: string[] = []
+  afterEach(() => vi.useRealTimers())
+
+  it('clicks a download link in the document, then revokes its URL later', () => {
+    vi.useFakeTimers()
+    const events: string[] = []
     Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:plan' })
-    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: (url: string) => created.push(url) })
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      created.push(this.download)
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: (url: string) => events.push(`revoke ${url}`) })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      events.push(`click ${this.download} ${this.isConnected ? 'attached' : 'detached'}`)
     })
     saveBlob(new Blob(['x']), 'remediation-plan.sh')
-    expect(click).toHaveBeenCalledOnce()
-    expect(created).toEqual(['remediation-plan.sh', 'blob:plan'])
+    expect(events).toEqual(['click remediation-plan.sh attached'])
+    expect(document.querySelector('a[download]')).toBeNull()
+    vi.runAllTimers()
+    expect(events).toEqual(['click remediation-plan.sh attached', 'revoke blob:plan'])
   })
 })
 
 describe('pivotTrend', () => {
   it('makes one row per date with a column per service', () => {
-    expect(pivotTrend(trend)).toEqual({
+    expect(pivotTrend(trend, 8)).toEqual({
       rows: [
         { date: '2026-11-01', AmazonEC2: 9, AWSELB: 0.54 },
         { date: '2026-11-02', AmazonEC2: 10 },
       ],
       keys: ['AWSELB', 'AmazonEC2'],
     })
+  })
+
+  it('folds the smallest services into Other when there are too many', () => {
+    const points = ['A', 'B', 'C', 'D'].map((key, index) => ({ date: '2026-11-01', key, cost: String(index + 1) }))
+    const { rows, keys } = pivotTrend({ group_by: 'service', points }, 3)
+    expect(keys).toEqual(['C', 'D', OTHER])
+    expect(rows).toEqual([{ date: '2026-11-01', C: 3, D: 4, [OTHER]: 3 }])
+  })
+})
+
+describe('foldBreakdown', () => {
+  const item = (key: string, cost: string) => ({ key, monthly_cost: cost, count: 1 })
+
+  it('keeps every slice when they fit', () => {
+    expect(foldBreakdown([item('aws', '2.50')], 8)).toEqual([{ name: 'aws', value: 2.5 }])
+  })
+
+  it('adds the smallest slices into Other', () => {
+    const items = [item('a', '5'), item('b', '4'), item('c', '2'), item('d', '1')]
+    expect(foldBreakdown(items, 3)).toEqual([
+      { name: 'a', value: 5 },
+      { name: 'b', value: 4 },
+      { name: OTHER, value: 3 },
+    ])
+  })
+})
+
+describe('hasNoData', () => {
+  it('is true only before any analysis or finding', () => {
+    expect(hasNoData(emptySummary)).toBe(true)
+    expect(hasNoData(summary)).toBe(false)
+    expect(hasNoData({ ...emptySummary, resolved_findings: 1 })).toBe(false)
   })
 })
 

@@ -1,11 +1,11 @@
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { AnalysisRun } from '../api/client'
 import { useAnalyses } from '../api/queries'
 import { StatusBadge } from '../components/Badge'
 import { Card } from '../components/Card'
-import { SERIES_COLORS } from '../components/charts/palette'
+import { RunTrendChart } from '../components/charts/RunTrendChart'
 import { DataTable, type Column } from '../components/DataTable'
-import { EmptyState, ErrorState, Loading } from '../components/States'
+import { NoDataYet } from '../components/NoDataYet'
+import { ErrorState, Loading } from '../components/States'
 import { formatDateTime, formatMoney, humanize } from '../lib/format'
 
 const COLUMNS: Column<AnalysisRun>[] = [
@@ -20,49 +20,31 @@ const COLUMNS: Column<AnalysisRun>[] = [
   { header: 'Realized savings', render: (r) => formatMoney(r.realized_monthly_savings), align: 'right' },
 ]
 
-/** Every analysis run, and how waste and savings changed across runs (design section 11.2). */
+/** Analysis runs, newest first, and how waste and savings changed across them (R7.7). */
 export function HistoryPage() {
   const analyses = useAnalyses()
+  const runs = analyses.data?.items ?? []
   return (
     <section className="space-y-4">
       <h1 className="text-2xl font-semibold">History</h1>
       {analyses.isPending && <Loading />}
       {analyses.isError && <ErrorState error={analyses.error} onRetry={() => analyses.refetch()} />}
       {analyses.data &&
-        (analyses.data.items.length === 0 ? (
-          <EmptyState title="No analysis runs yet" message="Runs appear here after each upload, scan, or manual run." />
+        (runs.length === 0 ? (
+          <NoDataYet title="No analysis runs yet" message="A run starts after each upload, scan, demo load, or manual run." />
         ) : (
           <>
             <Card title="Open waste and realized savings per run">
-              <RunChart runs={analyses.data.items} />
+              <RunTrendChart runs={runs} />
             </Card>
-            <DataTable caption="Analysis runs" columns={COLUMNS} rows={analyses.data.items} rowKey={(r) => r.id} />
+            {analyses.data.total > runs.length && (
+              <p className="text-sm text-slate-500">
+                Latest {runs.length} of {analyses.data.total} runs.
+              </p>
+            )}
+            <DataTable caption="Analysis runs" columns={COLUMNS} rows={runs} rowKey={(r) => r.id} />
           </>
         ))}
     </section>
-  )
-}
-
-function RunChart({ runs }: { runs: AnalysisRun[] }) {
-  const data = runs
-    .filter((run) => run.status === 'succeeded')
-    .map((run) => ({
-      run: `#${run.id}`,
-      waste: Number(run.total_monthly_waste),
-      savings: Number(run.realized_monthly_savings),
-    }))
-    .reverse()
-  return (
-    <ResponsiveContainer width="100%" height={260}>
-      <LineChart data={data} margin={{ left: 8, right: 8 }}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} />
-        <XAxis dataKey="run" tick={{ fontSize: 12 }} />
-        <YAxis tickFormatter={(value: number) => formatMoney(value)} tick={{ fontSize: 12 }} width={80} />
-        <Tooltip formatter={(value) => formatMoney(Number(value))} />
-        <Legend wrapperStyle={{ fontSize: 12 }} />
-        <Line type="monotone" dataKey="waste" name="Open monthly waste" stroke={SERIES_COLORS[1]} strokeWidth={2} />
-        <Line type="monotone" dataKey="savings" name="Realized monthly savings" stroke={SERIES_COLORS[2]} strokeWidth={2} />
-      </LineChart>
-    </ResponsiveContainer>
   )
 }

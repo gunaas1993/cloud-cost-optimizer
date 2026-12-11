@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
 import type { Finding, Summary } from '../api/client'
 import { useCostTrend, useSummary } from '../api/queries'
 import { StatusBadge } from '../components/Badge'
@@ -8,11 +7,12 @@ import { SpendTrendChart } from '../components/charts/SpendTrendChart'
 import { WasteBarChart } from '../components/charts/WasteBarChart'
 import { WasteDonutChart } from '../components/charts/WasteDonutChart'
 import { DataTable, type Column } from '../components/DataTable'
-import { DemoButton } from '../components/DemoButton'
 import { KpiCard } from '../components/KpiCard'
+import { NoDataYet } from '../components/NoDataYet'
 import { ResourceCell } from '../components/ResourceCell'
-import { EmptyState, ErrorState, Loading } from '../components/States'
+import { ErrorState, Loading } from '../components/States'
 import { formatMoney } from '../lib/format'
+import { hasNoData } from '../lib/summary'
 
 const TOP_COLUMNS: Column<Finding>[] = [
   { header: 'Resource', render: (f) => <ResourceCell finding={f} /> },
@@ -32,34 +32,13 @@ export function OverviewPage() {
       <h1 className="text-2xl font-semibold">Overview</h1>
       {summary.isPending && <Loading />}
       {summary.isError && <ErrorState error={summary.error} onRetry={() => summary.refetch()} />}
-      {summary.data && (isEmpty(summary.data) ? <NoDataYet /> : <OverviewContent summary={summary.data} />)}
+      {summary.data && (hasNoData(summary.data) ? <NoDataYet /> : <OverviewContent summary={summary.data} />)}
     </section>
   )
 }
 
-function isEmpty(summary: Summary): boolean {
-  return summary.last_analysis === null && summary.open_findings === 0 && summary.resolved_findings === 0
-}
-
-function NoDataYet() {
-  return (
-    <EmptyState
-      title="No data yet"
-      message="Upload a billing export or inventory on the Data Sources page, or load the demo data."
-      action={
-        <span className="inline-flex items-center gap-3">
-          <DemoButton />
-          <Link to="/data-sources" className="text-sm font-medium underline">
-            Go to Data Sources
-          </Link>
-        </span>
-      }
-    />
-  )
-}
-
+/** The KPIs, charts, and top findings once there is data. */
 function OverviewContent({ summary }: { summary: Summary }) {
-  const navigate = useNavigate()
   const [breakdown, setBreakdown] = useState<'provider' | 'region'>('provider')
   return (
     <>
@@ -80,7 +59,8 @@ function OverviewContent({ summary }: { summary: Summary }) {
         <Card
           title={`Monthly waste by ${breakdown}`}
           actions={
-            <div role="group" aria-label="Group waste by" className="flex gap-1 text-xs">
+            <fieldset className="flex gap-1 text-xs">
+              <legend className="sr-only">Group waste by</legend>
               {(['provider', 'region'] as const).map((option) => (
                 <button
                   key={option}
@@ -92,7 +72,7 @@ function OverviewContent({ summary }: { summary: Summary }) {
                   {option === 'provider' ? 'Provider' : 'Region'}
                 </button>
               ))}
-            </div>
+            </fieldset>
           }
         >
           <WasteDonutChart items={breakdown === 'provider' ? summary.by_provider : summary.by_region} />
@@ -105,7 +85,7 @@ function OverviewContent({ summary }: { summary: Summary }) {
           columns={TOP_COLUMNS}
           rows={summary.top_findings}
           rowKey={(f) => f.id}
-          onRowClick={(f) => navigate(`/findings?id=${f.id}`)}
+          rowHref={(f) => `/findings?id=${f.id}`}
           emptyMessage="No open findings."
         />
       </Card>
@@ -113,6 +93,7 @@ function OverviewContent({ summary }: { summary: Summary }) {
   )
 }
 
+/** Daily spend by service. It loads separately, so the KPIs do not wait for it. */
 function SpendTrendCard() {
   const trend = useCostTrend(30)
   return (

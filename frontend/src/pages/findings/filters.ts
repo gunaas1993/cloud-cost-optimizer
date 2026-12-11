@@ -5,12 +5,16 @@
 import type { FindingStatus } from '../../api/client'
 import type { FindingFilters } from '../../api/queries'
 
+/** Every finding status, in the order the filter bar lists them. */
 export const STATUSES: FindingStatus[] = ['open', 'acknowledged', 'suppressed', 'resolved']
 /** Without a status in the URL, show the findings that still count as waste. */
 export const DEFAULT_STATUSES: FindingStatus[] = ['open', 'acknowledged']
+/** Most expensive first. */
 export const DEFAULT_SORT = '-monthly_cost'
+/** Findings per page. */
 export const PAGE_SIZE = 25
 
+/** Reads the filters from the URL, ignoring unknown values and filling in the defaults. */
 export function filtersFromParams(params: URLSearchParams): FindingFilters {
   const statuses = params.getAll('status').filter((s): s is FindingStatus => STATUSES.includes(s as FindingStatus))
   const provider = params.get('provider')

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiError, mockApi } from '../test/api'
 import { ingestion, meta, page, run, scan } from '../test/fixtures'
+import { MAX_SCAN_POLLS, SCAN_POLL_MS } from '../api/queries'
 import { renderWithProviders } from '../test/render'
 import { DataSourcesPage } from './DataSourcesPage'
 
@@ -36,9 +37,37 @@ describe('DataSourcesPage', () => {
     renderWithProviders(<DataSourcesPage />)
     await userEvent.upload(screen.getByLabelText('Billing or inventory file'), csv())
     expect(await screen.findByText('This file was already uploaded as ingestion 7.')).toBeInTheDocument()
+    expect(screen.getByText('Replacing it deletes the earlier upload and its rows, then loads this file.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Upload again and replace it' }))
     await waitFor(() => expect(api.callsTo('POST', '/api/v1/ingestions')).toHaveLength(2))
     expect(api.callsTo('POST', '/api/v1/ingestions')[1].body).toContain('name="force"\r\n\r\ntrue')
+  })
+
+  it.each([
+    [
+      'the columns it found for an unknown format',
+      apiError(422, 'unknown_format', 'The file format is not supported.', { headers_found: ['date', 'amount'] }),
+      /Columns found: date, amount\./,
+    ],
+    [
+      'the problems in an inventory',
+      apiError(422, 'invalid_inventory', 'The inventory document is not valid.', { problems: ['account_id is required'] }),
+      'account_id is required',
+    ],
+    [
+      'sample rows when no row is valid',
+      apiError(422, 'no_valid_rows', 'No row in the file is valid.', {
+        ingestion_id: null,
+        errors_sample: [{ row: 2, reason: 'usage_start is not a date' }],
+      }),
+      'Row 2: usage_start is not a date',
+    ],
+  ])('shows %s', async (_, response, detail) => {
+    mockApi({ 'GET /api/v1/meta': meta, 'GET /api/v1/ingestions': page([]), 'POST /api/v1/ingestions': response })
+    renderWithProviders(<DataSourcesPage />)
+    await userEvent.upload(screen.getByLabelText('Billing or inventory file'), csv())
+    expect(await screen.findByText(detail)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Upload again and replace it' })).not.toBeInTheDocument()
   })
 
   it('sends the chosen format', async () => {
@@ -111,6 +140,56 @@ describe('DataSourcesPage', () => {
       const scanLoads = api.callsTo('GET', '/api/v1/scans/5').length
       await vi.advanceTimersByTimeAsync(6000)
       expect(api.callsTo('GET', '/api/v1/scans/5')).toHaveLength(scanLoads)
+    })
+
+    it('refreshes the page even when the scan finishes before the first poll', async () => {
+      const api = mockApi({
+        'GET /api/v1/meta': meta,
+        'GET /api/v1/ingestions': page([]),
+        'GET /api/v1/scans': page([]),
+        'POST /api/v1/scans/aws': { ...scan, status: 'queued', finished_at: null },
+        'GET /api/v1/scans/5': scan,
+      })
+      renderWithProviders(<DataSourcesPage />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Start scan' }))
+      expect(await screen.findByText(/Found 12 resources/)).toBeInTheDocument()
+      await waitFor(() => expect(api.callsTo('GET', '/api/v1/ingestions').length).toBeGreaterThan(1))
+    })
+
+    it('shows a scan started elsewhere without blocking a new one', async () => {
+      const running = { ...scan, status: 'running' as const, finished_at: null }
+      mockApi({
+        'GET /api/v1/meta': meta,
+        'GET /api/v1/ingestions': page([]),
+        'GET /api/v1/scans': page([running]),
+        'GET /api/v1/scans/5': running,
+      })
+      renderWithProviders(<DataSourcesPage />)
+      expect(await screen.findByText('running')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Start scan' })).toBeEnabled()
+    })
+
+    it('stops polling a scan that never finishes', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const running = { ...scan, status: 'running' as const, finished_at: null }
+      const api = mockApi({
+        'GET /api/v1/meta': meta,
+        'GET /api/v1/ingestions': page([]),
+        'GET /api/v1/scans': page([]),
+        'POST /api/v1/scans/aws': { ...running, status: 'queued' },
+        'GET /api/v1/scans/5': running,
+      })
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      renderWithProviders(<DataSourcesPage />)
+      await user.click(await screen.findByRole('button', { name: 'Start scan' }))
+      expect(await screen.findByRole('button', { name: 'Scanning...' })).toBeDisabled()
+
+      await vi.advanceTimersByTimeAsync(MAX_SCAN_POLLS * SCAN_POLL_MS)
+      expect(await screen.findByText(/Still not finished after 15 minutes/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Start scan' })).toBeEnabled()
+      const polls = api.callsTo('GET', '/api/v1/scans/5').length
+      await vi.advanceTimersByTimeAsync(10 * SCAN_POLL_MS)
+      expect(api.callsTo('GET', '/api/v1/scans/5')).toHaveLength(polls)
     })
 
     it('shows why the latest scan failed', async () => {

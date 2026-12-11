@@ -1,33 +1,31 @@
 import { useState, type FormEvent } from 'react'
-import type { Finding } from '../../api/client'
+import type { Finding, FindingStatus, FindingStatusChange } from '../../api/client'
 import { useUpdateFindingStatus } from '../../api/queries'
 import { Button } from '../../components/Button'
-import { errorMessage } from '../../lib/errors'
+import { InlineError } from '../../components/States'
 
-type Target = 'open' | 'acknowledged' | 'suppressed'
-
-/** The moves the API allows from each status (design section 8.2). */
-const ALLOWED: Record<string, Target[]> = {
+/** The moves the API allows from each status (design section 8.2). Only analysis resolves a finding. */
+const ALLOWED: Record<FindingStatus, readonly FindingStatusChange[]> = {
   open: ['acknowledged', 'suppressed'],
   acknowledged: ['open', 'suppressed'],
   suppressed: ['open'],
   resolved: [],
 }
 
-const LABELS: Record<Target, string> = { acknowledged: 'Acknowledge', suppressed: 'Suppress', open: 'Reopen' }
+const LABELS: Record<FindingStatusChange, string> = { acknowledged: 'Acknowledge', suppressed: 'Suppress', open: 'Reopen' }
 
 /** Acknowledge, Suppress (asks for a reason), and Reopen. */
 export function StatusActions({ finding }: { finding: Finding }) {
   const update = useUpdateFindingStatus()
   const [askingReason, setAskingReason] = useState(false)
   const [reason, setReason] = useState('')
-  const targets = ALLOWED[finding.status] ?? []
+  const targets = ALLOWED[finding.status]
 
   if (targets.length === 0) {
     return <p className="text-sm text-slate-600">Resolved findings cannot change status.</p>
   }
 
-  function choose(target: Target) {
+  function choose(target: FindingStatusChange) {
     if (target === 'suppressed') setAskingReason(true)
     else update.mutate({ id: finding.id, status: target })
   }
@@ -76,11 +74,7 @@ export function StatusActions({ finding }: { finding: Finding }) {
           </div>
         </form>
       )}
-      {update.isError && (
-        <p role="alert" className="text-sm text-red-700">
-          {errorMessage(update.error)}
-        </p>
-      )}
+      {update.isError && <InlineError error={update.error} />}
     </div>
   )
 }

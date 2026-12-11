@@ -11,6 +11,7 @@ const DataSourcesPage = lazy(() =>
 const RulesPage = lazy(() => import('./pages/RulesPage.tsx').then((m) => ({ default: m.RulesPage })))
 const HistoryPage = lazy(() => import('./pages/HistoryPage.tsx').then((m) => ({ default: m.HistoryPage })))
 
+/** The routes: five pages inside the shared layout. Unknown paths show the Overview. */
 export default function App() {
   return (
     <Routes>

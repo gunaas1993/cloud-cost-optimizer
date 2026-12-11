@@ -1,14 +1,15 @@
 import { Suspense } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { useRunAnalysis, useSummary } from '../api/queries'
 import { formatDateTime } from '../lib/format'
 import { Button } from './Button'
 import { NAV_ITEMS } from './nav'
-import { Loading } from './States'
-import { errorMessage } from '../lib/errors'
+import { RouteErrorBoundary } from './RouteErrorBoundary'
+import { InlineError, Loading } from './States'
 
 /** Sidebar navigation and the top bar with the last analysis time (design section 11.1). */
 export function Layout() {
+  const { pathname } = useLocation()
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       <aside className="w-56 shrink-0 border-r border-slate-200 bg-white">
@@ -33,26 +34,25 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
         <main className="flex-1 p-6">
-          <Suspense fallback={<Loading />}>
-            <Outlet />
-          </Suspense>
+          <RouteErrorBoundary key={pathname}>
+            <Suspense fallback={<Loading />}>
+              <Outlet />
+            </Suspense>
+          </RouteErrorBoundary>
         </main>
       </div>
     </div>
   )
 }
 
+/** The last analysis time and the "Run analysis" button. */
 function TopBar() {
   const summary = useSummary()
   const runAnalysis = useRunAnalysis()
   const last = summary.data?.last_analysis
   return (
     <header className="flex h-14 items-center justify-end gap-4 border-b border-slate-200 bg-white px-6">
-      {runAnalysis.isError && (
-        <span role="alert" className="text-sm text-red-700">
-          {errorMessage(runAnalysis.error)}
-        </span>
-      )}
+      {runAnalysis.isError && <InlineError error={runAnalysis.error} />}
       <span className="text-sm text-slate-500">
         {last ? `Last analysis: ${formatDateTime(last.finished_at ?? last.started_at)}` : 'No analysis yet'}
       </span>

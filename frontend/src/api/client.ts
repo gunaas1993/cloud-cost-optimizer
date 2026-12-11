@@ -8,20 +8,27 @@ import createClient from 'openapi-fetch'
 import type { components, operations, paths } from './schema'
 
 type Schemas = components['schemas']
+
+// Short names for the generated schema types the dashboard uses.
 export type AnalysisRun = Schemas['AnalysisRunOut']
 export type BreakdownItem = Schemas['BreakdownItem']
 export type CostTrend = Schemas['CostTrendOut']
 export type Finding = Schemas['FindingOut']
 /** Query parameters of GET /findings, as the API declares them. */
 export type FindingQuery = NonNullable<operations['list_findings_api_v1_findings_get']['parameters']['query']>
-export type FindingStatus = NonNullable<FindingQuery['status']>[number]
+export type FindingStatus = Finding['status']
+/** The statuses a user can set; only analysis resolves a finding (design section 8.2). */
+export type FindingStatusChange = Schemas['FindingPatch']['status']
+export type FindingPatch = Schemas['FindingPatch']
 export type Ingestion = Schemas['IngestionOut']
 export type Meta = Schemas['MetaOut']
 export type Remediation = Schemas['RemediationOut']
 export type RemediationStep = Schemas['StepOut']
 export type Rule = Schemas['RuleOut']
+export type RowError = Schemas['RowErrorOut']
 export type Scan = Schemas['ScanOut']
 export type Summary = Schemas['SummaryOut']
+/** One page of a list endpoint. */
 export type Page<T> = { items: T[]; total: number; page: number; page_size: number }
 
 /** A failed request, carrying the fields of the API's error envelope (design section 10). */
@@ -39,6 +46,7 @@ export class ApiError extends Error {
   }
 }
 
+/** The typed client. Paths, parameters, and bodies are checked against the OpenAPI contract. */
 export const api = createClient<paths>({
   baseUrl: globalThis.location?.origin ?? '',
   // Look up fetch on every call rather than once, so tests can replace it.
@@ -59,6 +67,7 @@ export function unwrap<T>({ data, error, response }: FetchResult<T>): T {
   return data as T
 }
 
+/** Builds an ApiError from the error envelope, or a generic one when the body is not an envelope. */
 function toApiError(status: number, body: unknown): ApiError {
   const envelope = (body as { error?: { code?: unknown; message?: unknown; details?: unknown } })
     ?.error

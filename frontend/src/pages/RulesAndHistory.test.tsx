@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { mockApi } from '../test/api'
-import { page, rule, run } from '../test/fixtures'
+import { meta, page, rule, run } from '../test/fixtures'
 import { renderWithProviders } from '../test/render'
 import { HistoryPage } from './HistoryPage'
 import { RulesPage } from './RulesPage'
@@ -26,9 +26,16 @@ describe('HistoryPage', () => {
     expect(screen.getAllByText('$416.48')).toHaveLength(2)
   })
 
-  it('explains an empty history', async () => {
-    mockApi({ 'GET /api/v1/analyses': page([]) })
+  it('explains an empty history and offers demo data', async () => {
+    mockApi({ 'GET /api/v1/analyses': page([]), 'GET /api/v1/meta': meta })
     renderWithProviders(<HistoryPage />)
     expect(await screen.findByText('No analysis runs yet')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Load demo data' })).toBeInTheDocument()
+  })
+
+  it('says when it shows only the latest runs', async () => {
+    mockApi({ 'GET /api/v1/analyses': { ...page([run]), total: 250 } })
+    renderWithProviders(<HistoryPage />)
+    expect(await screen.findByText('Latest 1 of 250 runs.')).toBeInTheDocument()
   })
 })

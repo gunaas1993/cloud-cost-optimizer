@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+/** The color families a badge can use. */
 type Tone = 'gray' | 'green' | 'amber' | 'red' | 'blue'
 
 const TONES: Record<Tone, string> = {
@@ -10,6 +11,7 @@ const TONES: Record<Tone, string> = {
   blue: 'bg-sky-100 text-sky-800',
 }
 
+/** A small colored label. */
 export function Badge({ tone = 'gray', children }: { tone?: Tone; children: ReactNode }) {
   return (
     <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${TONES[tone]}`}>
@@ -39,7 +41,7 @@ export function StatusBadge({ status }: { status: string }) {
 
 const LEVEL_TONES: Record<string, Tone> = { low: 'gray', medium: 'amber', high: 'red' }
 
-/** A severity or risk level: low, medium, or high. */
+/** A severity or risk level: low is gray, medium amber, high red. */
 export function LevelBadge({ level, label }: { level: string; label?: string }) {
   return (
     <Badge tone={LEVEL_TONES[level] ?? 'gray'}>

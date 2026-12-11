@@ -1,23 +1,21 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { ApiError, type Ingestion } from '../../api/client'
+import type { Ingestion } from '../../api/client'
 import { useMeta, useUpload } from '../../api/queries'
 import { StatusBadge } from '../../components/Badge'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
-import { errorMessage } from '../../lib/errors'
 import { humanize } from '../../lib/format'
+import { RowErrorList, UploadError } from './UploadError'
 
-/** Drop zone and file picker for billing exports and inventories (R1.1, R2.1). */
+/** Drop zone and file picker for billing exports and inventories, with the result (R1.1, R2.1, R7.5). */
 export function UploadCard() {
   const meta = useMeta()
   const upload = useUpload()
   const input = useRef<HTMLInputElement>(null)
   const [sourceType, setSourceType] = useState('')
   const [dragging, setDragging] = useState(false)
-  const [lastFile, setLastFile] = useState<File | null>(null)
 
   function send(file: File, force = false) {
-    setLastFile(file)
     upload.mutate({ file, sourceType: sourceType || undefined, force })
   }
 
@@ -28,7 +26,7 @@ export function UploadCard() {
     if (file) send(file)
   }
 
-  const duplicate = upload.error instanceof ApiError && upload.error.code === 'duplicate_file'
+  const lastFile = upload.variables?.file
 
   return (
     <Card title="Upload a billing export or inventory">
@@ -74,24 +72,16 @@ export function UploadCard() {
           }}
         />
       </div>
-      {upload.isError && (
-        <div role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-          <p>{errorMessage(upload.error)}</p>
-          {duplicate && lastFile && (
-            <Button variant="secondary" className="mt-2" onClick={() => send(lastFile, true)}>
-              Upload again and replace it
-            </Button>
-          )}
-        </div>
-      )}
-      {upload.data && <UploadResult ingestion={upload.data} />}
+      {upload.isError && <UploadError error={upload.error} onReplace={lastFile ? () => send(lastFile, true) : undefined} />}
+      <div aria-live="polite">{upload.data && <UploadResult ingestion={upload.data} />}</div>
     </Card>
   )
 }
 
+/** Rows ingested and rejected, with sample errors for the rejected rows. */
 function UploadResult({ ingestion }: { ingestion: Ingestion }) {
   return (
-    <div className="mt-3 rounded-md border border-slate-200 p-3 text-sm" aria-label="Upload result">
+    <div className="mt-3 rounded-md border border-slate-200 p-3 text-sm">
       <div className="flex items-center gap-2">
         <span className="font-medium">{ingestion.filename}</span>
         <StatusBadge status={ingestion.status} />
@@ -100,15 +90,9 @@ function UploadResult({ ingestion }: { ingestion: Ingestion }) {
       <p className="mt-1">
         {ingestion.rows_ingested} of {ingestion.rows_total} rows ingested, {ingestion.rows_rejected} rejected.
       </p>
-      {ingestion.errors_sample.length > 0 && (
-        <ul className="mt-2 list-disc pl-5 text-xs text-slate-600">
-          {ingestion.errors_sample.map((error) => (
-            <li key={error.row}>
-              Row {error.row}: {error.reason}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="text-slate-600">
+        <RowErrorList errors={ingestion.errors_sample} />
+      </div>
     </div>
   )
 }

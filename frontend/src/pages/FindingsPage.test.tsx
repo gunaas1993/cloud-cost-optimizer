@@ -1,19 +1,17 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { saveBlob } from '../lib/format'
+import { saveBlob } from '../lib/download'
 import { apiError, mockApi } from '../test/api'
-import { finding, otherFinding, page, remediation, rule } from '../test/fixtures'
+import { emptySummary, finding, otherFinding, page, remediation, rule, summary } from '../test/fixtures'
 import { renderWithProviders } from '../test/render'
 import { FindingsPage } from './FindingsPage'
 
-vi.mock('../lib/format', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../lib/format')>()),
-  saveBlob: vi.fn(),
-}))
+vi.mock('../lib/download', () => ({ saveBlob: vi.fn() }))
 
 function mockFindings(overrides = {}) {
   return mockApi({
+    'GET /api/v1/summary': summary,
     'GET /api/v1/findings': page([otherFinding, finding]),
     'GET /api/v1/rules': [rule],
     'GET /api/v1/findings/42': finding,
@@ -39,7 +37,7 @@ describe('FindingsPage', () => {
     await screen.findByText('old-build-cache')
     expect(api.callsTo('GET', '/api/v1/findings')[0].url.searchParams.getAll('status')).toEqual(['resolved'])
 
-    await userEvent.click(screen.getByRole('button', { name: 'Monthly cost ▼' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Monthly cost' }))
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('sort=monthly_cost'))
     await userEvent.type(screen.getByRole('searchbox'), 'vol-0a{enter}')
     await waitFor(() => expect(api.calls.at(-1)?.url.searchParams.get('q')).toBe('vol-0a'))
@@ -123,8 +121,8 @@ describe('FindingsPage', () => {
     renderWithProviders(<FindingsPage />, { route: '/findings' })
 
     expect(screen.getByRole('button', { name: 'Download script' })).toBeDisabled()
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select row 42' }))
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select row 43' }))
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select old-build-cache' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select nat-0a1b2c3d4e5f67890' }))
     await userEvent.click(screen.getByRole('button', { name: 'Download script (2)' }))
 
     await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), 'remediation-plan.sh'))
@@ -134,9 +132,125 @@ describe('FindingsPage', () => {
   it('selects every row on the page at once', async () => {
     mockFindings()
     renderWithProviders(<FindingsPage />, { route: '/findings' })
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select all rows' }))
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select all rows on this page' }))
     expect(screen.getByRole('button', { name: 'Download script (2)' })).toBeEnabled()
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all rows on this page' }))
     expect(screen.getByRole('button', { name: 'Download script' })).toBeDisabled()
+  })
+
+  it('links each row to its finding and keeps the filters', async () => {
+    mockFindings()
+    renderWithProviders(<FindingsPage />, { route: '/findings?provider=aws' })
+    const link = await screen.findByRole('link', { name: /old-build-cache/ })
+    expect(link).toHaveAttribute('href', '/findings?provider=aws&id=42')
+  })
+
+  it('returns focus to the row link when the drawer closes', async () => {
+    mockFindings()
+    renderWithProviders(<FindingsPage />, { route: '/findings' })
+    const link = await screen.findByRole('link', { name: /old-build-cache/ })
+    await userEvent.click(link)
+    const drawer = await screen.findByRole('dialog', { name: finding.title })
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /old-build-cache/ })).toHaveFocus()
+  })
+
+  it('closes the drawer on a backdrop click but not on a click inside it', async () => {
+    mockFindings()
+    renderWithProviders(<FindingsPage />, { route: '/findings?id=42' })
+    const drawer = await screen.findByRole('dialog', { name: finding.title })
+    await userEvent.click(within(drawer).getByText('8.00 USD billed over 30 days'))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await userEvent.click(drawer)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/findings$/)
+  })
+
+  it('moves between remediation tabs with the arrow keys', async () => {
+    mockFindings()
+    renderWithProviders(<FindingsPage />, { route: '/findings?id=42' })
+    const cli = await screen.findByRole('tab', { name: 'CLI' })
+    expect(cli).toHaveAttribute('tabindex', '0')
+    expect(screen.getByRole('tab', { name: 'SDK' })).toHaveAttribute('tabindex', '-1')
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('CLI')
+    cli.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: 'Dry run' })).toHaveFocus()
+    expect(screen.getByText(/delete-volume --dry-run/)).toBeInTheDocument()
+    await userEvent.keyboard('{End}')
+    expect(screen.getByRole('tab', { name: 'SDK' })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: 'CLI' })).toHaveFocus()
+  })
+
+  it('selects the command when the clipboard is not available', async () => {
+    mockFindings()
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } })
+    renderWithProviders(<FindingsPage />, { route: '/findings?id=42' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Copy step 1' }))
+    expect(await screen.findByText('Selected: press Ctrl+C or ⌘C to copy')).toBeInTheDocument()
+    expect(window.getSelection()?.toString()).toBe(remediation.steps[0].cli)
+  })
+
+  it('applies a typed filter on Enter, not on every keystroke', async () => {
+    const api = mockFindings()
+    renderWithProviders(<FindingsPage />, { route: '/findings?region=us-east-1' })
+    const region = await screen.findByLabelText('Region')
+    expect(region).toHaveValue('us-east-1')
+    await userEvent.clear(region)
+    await userEvent.type(region, 'eu-west-1')
+    const loads = api.callsTo('GET', '/api/v1/findings').length
+    expect(screen.getByTestId('location')).toHaveTextContent('region=us-east-1')
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('region=eu-west-1'))
+    await waitFor(() => expect(api.callsTo('GET', '/api/v1/findings').length).toBe(loads + 1))
+    await userEvent.type(screen.getByLabelText('Min. monthly cost (USD)'), '20')
+    await userEvent.tab()
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('min_cost=20'))
+  })
+
+  it('keeps at least one status checked', async () => {
+    mockFindings()
+    renderWithProviders(<FindingsPage />, { route: '/findings?status=resolved' })
+    expect(await screen.findByRole('checkbox', { name: 'resolved' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'open' }))
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'resolved' })).toBeEnabled())
+  })
+
+  it('sorts by severity', async () => {
+    mockFindings()
+    renderWithProviders(<FindingsPage />, { route: '/findings' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Severity' }))
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('sort=-severity'))
+  })
+
+  it('clears the selection when the sort changes, or on request', async () => {
+    mockFindings()
+    renderWithProviders(<FindingsPage />, { route: '/findings' })
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select old-build-cache' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+    expect(screen.getByRole('button', { name: 'Download script' })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select old-build-cache' }))
+    expect(screen.getByRole('button', { name: 'Download script (1)' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Region' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Download script' })).toBeDisabled())
+    expect(screen.queryByRole('button', { name: 'Clear selection' })).not.toBeInTheDocument()
+  })
+
+  it('offers the last page when the URL points past it', async () => {
+    mockFindings({ 'GET /api/v1/findings': { items: [], total: 30, page: 9, page_size: 25 } })
+    renderWithProviders(<FindingsPage />, { route: '/findings?page=9' })
+    expect(await screen.findByText('Page 9 is past the last page (2).')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Go to last page' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('page=2')
+  })
+
+  it('offers demo data when there is no data at all', async () => {
+    mockFindings({ 'GET /api/v1/summary': emptySummary, 'GET /api/v1/findings': page([]) })
+    renderWithProviders(<FindingsPage />, { route: '/findings' })
+    expect(await screen.findByText('No data yet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to Data Sources' })).toHaveAttribute('href', '/data-sources')
   })
 })

@@ -8,6 +8,7 @@ const dateTime = new Intl.DateTimeFormat('en-GB', {
 })
 const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
+/** "$1,234.56". The API's decimal strings and chart numbers both work. */
 export function formatMoney(value: string | number): string {
   return usd.format(Number(value))
 }
@@ -26,14 +27,4 @@ export function formatShortDate(iso: string): string {
 export function humanize(value: string): string {
   const words = value.replaceAll('_', ' ').replaceAll('-', ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-/** Saves a Blob through the browser's download prompt. */
-export function saveBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  URL.revokeObjectURL(url)
 }

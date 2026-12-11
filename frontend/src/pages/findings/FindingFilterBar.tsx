@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import type { InputHTMLAttributes, KeyboardEvent } from 'react'
 import type { FindingStatus } from '../../api/client'
 import type { FindingFilters } from '../../api/queries'
 import { useRules } from '../../api/queries'
@@ -10,26 +10,21 @@ interface FindingFilterBarProps {
 }
 
 const inputClass = 'rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm'
+const labelClass = 'flex flex-col gap-1 text-xs text-slate-600'
 
-/** Provider, rule, status, region, minimum cost, and free-text search. */
+/** Provider, rule, status, region, minimum cost, and free-text search. Every value lives in the URL. */
 export function FindingFilterBar({ filters, onChange }: FindingFilterBarProps) {
   const rules = useRules()
-  const [search, setSearch] = useState(filters.q ?? '')
-
-  function submitSearch(event: FormEvent) {
-    event.preventDefault()
-    onChange('q', search.trim() || undefined)
-  }
+  const statuses = filters.status ?? []
 
   function toggleStatus(status: FindingStatus) {
-    const current = filters.status ?? []
-    const next = current.includes(status) ? current.filter((s) => s !== status) : [...current, status]
-    onChange('status', next.length > 0 ? next : undefined)
+    const next = statuses.includes(status) ? statuses.filter((s) => s !== status) : [...statuses, status]
+    onChange('status', next)
   }
 
   return (
     <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3">
-      <label className="flex flex-col gap-1 text-xs text-slate-600">
+      <label className={labelClass}>
         Provider
         <select className={inputClass} value={filters.provider ?? ''} onChange={(e) => onChange('provider', e.target.value || undefined)}>
           <option value="">All</option>
@@ -37,7 +32,7 @@ export function FindingFilterBar({ filters, onChange }: FindingFilterBarProps) {
           <option value="azure">Azure</option>
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-xs text-slate-600">
+      <label className={labelClass}>
         Rule
         <select className={inputClass} value={filters.rule_id ?? ''} onChange={(e) => onChange('rule_id', e.target.value || undefined)}>
           <option value="">All</option>
@@ -48,49 +43,72 @@ export function FindingFilterBar({ filters, onChange }: FindingFilterBarProps) {
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-xs text-slate-600">
+      <label className={labelClass}>
         Region
-        <input
-          className={`${inputClass} w-32`}
-          defaultValue={filters.region ?? ''}
-          placeholder="any"
-          onBlur={(e) => onChange('region', e.target.value.trim() || undefined)}
-        />
+        <CommitInput className={`${inputClass} w-32`} value={filters.region ?? ''} placeholder="any" onCommit={(v) => onChange('region', v)} />
       </label>
-      <label className="flex flex-col gap-1 text-xs text-slate-600">
+      <label className={labelClass}>
         Min. monthly cost (USD)
-        <input
+        <CommitInput
           className={`${inputClass} w-28`}
           type="number"
           min="0"
           step="0.01"
-          defaultValue={filters.min_cost ?? ''}
-          onBlur={(e) => onChange('min_cost', e.target.value || undefined)}
+          value={String(filters.min_cost ?? '')}
+          onCommit={(v) => onChange('min_cost', v)}
         />
       </label>
-      <fieldset className="flex flex-col gap-1 text-xs text-slate-600">
+      <fieldset className={labelClass}>
         <legend className="mb-1">Status</legend>
         <div className="flex gap-3">
-          {STATUSES.map((status) => (
-            <label key={status} className="flex items-center gap-1 text-sm text-slate-800">
-              <input type="checkbox" checked={filters.status?.includes(status) ?? false} onChange={() => toggleStatus(status)} />
-              {status}
-            </label>
-          ))}
+          {STATUSES.map((status) => {
+            const checked = statuses.includes(status)
+            return (
+              <label key={status} className="flex items-center gap-1 text-sm text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  // At least one status stays checked: an empty list would mean the default statuses.
+                  disabled={checked && statuses.length === 1}
+                  onChange={() => toggleStatus(status)}
+                />
+                {status}
+              </label>
+            )
+          })}
         </div>
       </fieldset>
-      <form onSubmit={submitSearch} className="ml-auto flex items-end gap-2">
-        <label className="flex flex-col gap-1 text-xs text-slate-600">
-          Search
-          <input
-            className={`${inputClass} w-56`}
-            type="search"
-            value={search}
-            placeholder="Resource ID or name"
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-      </form>
+      <label className={`${labelClass} ml-auto`}>
+        Search
+        <CommitInput
+          className={`${inputClass} w-56`}
+          type="search"
+          value={filters.q ?? ''}
+          placeholder="Resource ID or name"
+          onCommit={(v) => onChange('q', v)}
+        />
+      </label>
     </div>
   )
+}
+
+interface CommitInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange'> {
+  /** The value in the URL. The field resets to it whenever it changes, for example on Back. */
+  value: string
+  /** Receives the trimmed value, or undefined for an empty field. Called only when it changed. */
+  onCommit: (value: string | undefined) => void
+}
+
+/** A text field that applies its value on Enter or when it loses focus, not on every keystroke. */
+function CommitInput({ value, onCommit, ...props }: CommitInputProps) {
+  function commit(raw: string) {
+    const next = raw.trim() || undefined
+    if (next !== (value || undefined)) onCommit(next)
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter') commit(event.currentTarget.value)
+  }
+
+  return <input key={value} defaultValue={value} onBlur={(e) => commit(e.target.value)} onKeyDown={onKeyDown} {...props} />
 }

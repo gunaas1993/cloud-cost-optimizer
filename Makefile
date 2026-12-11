@@ -23,12 +23,12 @@ test:
 	cd $(BACKEND) && uv run pytest
 	cd $(FRONTEND) && npm test
 
-## Ruff and oxlint
+## Ruff, oxlint, and the TypeScript type check
 lint:
 	cd $(BACKEND) && uv run ruff check . ../scripts && uv run ruff format --check . ../scripts
-	cd $(FRONTEND) && npm run lint
+	cd $(FRONTEND) && npm run lint && npm run typecheck
 
-## Formatters
+## Apply Ruff fixes and formatting, and oxlint fixes
 fmt:
 	cd $(BACKEND) && uv run ruff check --fix . ../scripts && uv run ruff format . ../scripts
 	cd $(FRONTEND) && npm run lint -- --fix

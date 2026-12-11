@@ -89,7 +89,7 @@ def check_journeys(page: Page, base_url: str, out: Path) -> None:
     rows = page.locator("tbody tr")
     expect(rows.first).to_be_visible()
     shot("findings")
-    page.locator('[title="vol-0a1b2c3d4e5f60718"]').click()
+    page.get_by_role("link").filter(has=page.locator('[title="vol-0a1b2c3d4e5f60718"]')).click()
     drawer = page.get_by_role("dialog")
     expect(drawer.get_by_text("aws ec2 delete-volume", exact=False).first).to_be_visible()
     shot("finding-drawer", full_page=False)  # the drawer is fixed to the viewport
@@ -109,7 +109,7 @@ def check_journeys(page: Page, base_url: str, out: Path) -> None:
     print("Data Sources: upload a FOCUS export")
     page.get_by_role("link", name="Data Sources").click()
     page.get_by_label("Billing or inventory file").set_input_files(UPLOAD_SAMPLE)
-    expect(page.get_by_label("Upload result")).to_contain_text("rows ingested")
+    expect(page.get_by_text("rows ingested")).to_be_visible()
     shot("data-sources")
 
     print("Rules and History")

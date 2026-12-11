@@ -7,20 +7,24 @@ import { vi } from 'vitest'
 type RouteResult = unknown
 type Route = RouteResult | ((request: Request) => RouteResult | Promise<RouteResult>)
 
+/** One request the fake API received. */
 export interface RecordedCall {
   method: string
   url: URL
   body: string
 }
 
+/** A JSON response. */
 export function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
-export function apiError(status: number, code: string, message: string): Response {
-  return json(status, { error: { code, message, details: null } })
+/** A response with the API's error envelope (design section 10). */
+export function apiError(status: number, code: string, message: string, details: unknown = null): Response {
+  return json(status, { error: { code, message, details } })
 }
 
+/** Replaces fetch with the routes given and records every call. Unknown routes answer 404. */
 export function mockApi(routes: Record<string, Route>) {
   const calls: RecordedCall[] = []
   const fetchMock = vi.fn(async (input: Request) => {

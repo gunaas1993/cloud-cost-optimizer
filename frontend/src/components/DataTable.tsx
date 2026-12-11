@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
+import type { Key, ReactNode } from 'react'
+import { Link, type To } from 'react-router'
 import { nextSort } from '../lib/sort'
 
+/** One table column: its header, how to render a cell, and optional sorting and layout. */
 export interface Column<T> {
   header: string
   render: (row: T) => ReactNode
@@ -11,36 +13,41 @@ export interface Column<T> {
   wrap?: boolean
 }
 
-interface Selection {
-  selected: ReadonlySet<number>
-  onChange: (next: Set<number>) => void
+/** Checkbox selection of rows by key. */
+interface Selection<K> {
+  selected: ReadonlySet<K>
+  onChange: (next: Set<K>) => void
 }
 
-interface DataTableProps<T> {
+interface DataTableProps<T, K extends Key> {
   columns: Column<T>[]
   rows: T[]
-  rowKey: (row: T) => number
+  rowKey: (row: T) => K
+  /** Names a row for screen readers, as in "Select vol-0a1b". Defaults to the row key. */
+  rowLabel?: (row: T) => string
   caption: string
   /** Current sort, as the API takes it: "monthly_cost" or "-monthly_cost". */
   sort?: string
   onSortChange?: (sort: string) => void
-  onRowClick?: (row: T) => void
-  selection?: Selection
+  /** Where a row leads. The first cell becomes a link there, so keyboards and screen readers reach it. */
+  rowHref?: (row: T) => To
+  selection?: Selection<K>
   emptyMessage?: string
 }
 
-/** A table with optional server-side sorting, row selection, and clickable rows. */
-export function DataTable<T>({
+/** A table with optional server-side sorting, row selection, and a link on each row. */
+export function DataTable<T, K extends Key = number>({
   columns,
   rows,
   rowKey,
+  rowLabel = (row) => String(rowKey(row)),
   caption,
   sort,
   onSortChange,
-  onRowClick,
+  rowHref,
   selection,
   emptyMessage = 'Nothing to show.',
-}: DataTableProps<T>) {
+}: DataTableProps<T, K>) {
   const allSelected = selection !== undefined && rows.length > 0 && rows.every((r) => selection.selected.has(rowKey(r)))
 
   function toggleAll() {
@@ -53,12 +60,22 @@ export function DataTable<T>({
     selection.onChange(next)
   }
 
-  function toggle(id: number) {
+  function toggle(key: K) {
     if (!selection) return
     const next = new Set(selection.selected)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
     selection.onChange(next)
+  }
+
+  function cell(row: T, column: Column<T>, index: number): ReactNode {
+    const content = column.render(row)
+    if (index > 0 || !rowHref) return content
+    return (
+      <Link to={rowHref(row)} className="block rounded hover:underline focus-visible:outline-2">
+        {content}
+      </Link>
+    )
   }
 
   return (
@@ -69,7 +86,7 @@ export function DataTable<T>({
           <tr>
             {selection && (
               <th scope="col" className="w-10 px-3 py-2">
-                <input type="checkbox" aria-label="Select all rows" checked={allSelected} onChange={toggleAll} />
+                <input type="checkbox" aria-label="Select all rows on this page" checked={allSelected} onChange={toggleAll} />
               </th>
             )}
             {columns.map((column) => (
@@ -86,7 +103,7 @@ export function DataTable<T>({
                     onClick={() => onSortChange(nextSort(column.sortKey!, sort))}
                   >
                     {column.header}
-                    {sortArrow(column.sortKey, sort)}
+                    <span aria-hidden="true">{sortArrow(column.sortKey, sort)}</span>
                   </button>
                 ) : (
                   column.header
@@ -104,29 +121,25 @@ export function DataTable<T>({
             </tr>
           )}
           {rows.map((row) => {
-            const id = rowKey(row)
+            const key = rowKey(row)
             return (
-              <tr
-                key={id}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`border-b border-slate-100 last:border-0 ${onRowClick ? 'cursor-pointer hover:bg-slate-50' : ''}`}
-              >
+              <tr key={key} className={`border-b border-slate-100 last:border-0 ${rowHref ? 'hover:bg-slate-50' : ''}`}>
                 {selection && (
-                  <td className="px-3 py-2" onClick={(event) => event.stopPropagation()}>
+                  <td className="px-3 py-2">
                     <input
                       type="checkbox"
-                      aria-label={`Select row ${id}`}
-                      checked={selection.selected.has(id)}
-                      onChange={() => toggle(id)}
+                      aria-label={`Select ${rowLabel(row)}`}
+                      checked={selection.selected.has(key)}
+                      onChange={() => toggle(key)}
                     />
                   </td>
                 )}
-                {columns.map((column) => (
+                {columns.map((column, index) => (
                   <td
                     key={column.header}
                     className={`px-3 py-2 ${column.wrap ? '' : 'whitespace-nowrap'} ${column.align === 'right' ? 'text-right tabular-nums' : ''}`}
                   >
-                    {column.render(row)}
+                    {cell(row, column, index)}
                   </td>
                 ))}
               </tr>

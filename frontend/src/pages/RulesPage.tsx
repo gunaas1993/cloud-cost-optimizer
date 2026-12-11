@@ -25,7 +25,7 @@ const COLUMNS: Column<Rule>[] = [
   { header: 'Open findings', render: (r) => r.open_findings, align: 'right' },
 ]
 
-/** Every detection rule with the thresholds in effect and its open finding count (R3.10). */
+/** Every detection rule with its description, the thresholds in effect, and its open finding count (R7.6). */
 export function RulesPage() {
   const rules = useRules()
   return (
@@ -33,11 +33,12 @@ export function RulesPage() {
       <h1 className="text-2xl font-semibold">Rules</h1>
       {rules.isPending && <Loading />}
       {rules.isError && <ErrorState error={rules.error} onRetry={() => rules.refetch()} />}
-      {rules.data && <DataTable caption="Rules" columns={COLUMNS} rows={rules.data} rowKey={(r) => rules.data.indexOf(r)} />}
+      {rules.data && <DataTable caption="Rules" columns={COLUMNS} rows={rules.data} rowKey={(r) => r.id} />}
     </section>
   )
 }
 
+/** A rule's thresholds as `name = value` lines, or "none". */
 function Thresholds({ values }: { values: Record<string, unknown> }) {
   const entries = Object.entries(values)
   if (entries.length === 0) return <span className="text-slate-400">none</span>

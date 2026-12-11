@@ -66,7 +66,7 @@ jobs:
         run: uv run pytest --no-cov
 
   frontend:
-    name: Frontend (lint, type check, test, build)
+    name: Frontend (lint, test, type check and build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -82,11 +82,9 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
-      - name: Type check
-        run: npm run typecheck
       - name: Test
         run: npm test
-      - name: Build
+      - name: Type check and build
         run: npm run build
 
   contract:

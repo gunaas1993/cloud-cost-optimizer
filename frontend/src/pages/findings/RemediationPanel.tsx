@@ -14,6 +14,7 @@ export function RemediationPanel({ findingId }: { findingId: number }) {
   return <RemediationDetails remediation={remediation.data} />
 }
 
+/** Risk, the steps in each format, rollback, and notes; or why no commands were generated. */
 function RemediationDetails({ remediation }: { remediation: Remediation }) {
   if (remediation.blocked) {
     return (
@@ -61,6 +62,7 @@ interface StepListProps {
   pick: (step: RemediationStep) => string | null | undefined
 }
 
+/** The numbered steps, each with the command in the chosen format. */
 function StepList({ steps, pick }: StepListProps) {
   return (
     <ol className="space-y-3">

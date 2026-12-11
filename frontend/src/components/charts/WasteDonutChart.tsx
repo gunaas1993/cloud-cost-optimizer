@@ -1,11 +1,14 @@
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { BreakdownItem } from '../../api/client'
-import { formatMoney } from '../../lib/format'
-import { seriesColor } from './palette'
+import { foldBreakdown } from '../../lib/trend'
+import { legendLabel, moneyTooltip } from './format'
+import { NoOpenWaste } from './NoOpenWaste'
+import { MAX_SERIES, seriesColor } from './palette'
 
-/** Share of monthly waste per provider or per region. */
+/** Share of monthly waste per provider or per region. Small slices add up to "Other". */
 export function WasteDonutChart({ items }: { items: BreakdownItem[] }) {
-  const data = items.map((item) => ({ name: item.key, value: Number(item.monthly_cost) }))
+  if (items.length === 0) return <NoOpenWaste />
+  const data = foldBreakdown(items, MAX_SERIES)
   return (
     <ResponsiveContainer width="100%" height={260}>
       <PieChart>
@@ -14,8 +17,8 @@ export function WasteDonutChart({ items }: { items: BreakdownItem[] }) {
             <Cell key={entry.name} fill={seriesColor(index)} />
           ))}
         </Pie>
-        <Tooltip formatter={(value) => formatMoney(Number(value))} />
-        <Legend wrapperStyle={{ fontSize: 12 }} />
+        <Tooltip formatter={moneyTooltip} />
+        <Legend wrapperStyle={{ fontSize: 12 }} formatter={legendLabel} />
       </PieChart>
     </ResponsiveContainer>
   )

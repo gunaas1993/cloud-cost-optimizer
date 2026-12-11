@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { mockApi } from '../test/api'
+import { apiError, mockApi } from '../test/api'
 import { emptySummary, meta, run, summary, trend } from '../test/fixtures'
 import { renderWithProviders } from '../test/render'
 import { OverviewPage } from './OverviewPage'
@@ -17,12 +17,23 @@ describe('OverviewPage', () => {
     expect(screen.getByText('2 resolved findings')).toBeInTheDocument()
   })
 
-  it('lists the top findings and opens one on click', async () => {
+  it('lists the top findings as links to each finding', async () => {
     mockApi({ 'GET /api/v1/summary': summary, 'GET /api/v1/costs/trend': trend })
     renderWithProviders(<OverviewPage />)
-    const row = await screen.findByText('old-build-cache')
-    await userEvent.click(row)
+    const link = await screen.findByRole('link', { name: /old-build-cache/ })
+    expect(link).toHaveAttribute('href', '/findings?id=42')
+    await userEvent.click(link)
     expect(screen.getByTestId('location')).toHaveTextContent('/findings?id=42')
+  })
+
+  it('says there is no open waste when every finding is resolved', async () => {
+    mockApi({
+      'GET /api/v1/summary': { ...emptySummary, resolved_findings: 3, last_analysis: run },
+      'GET /api/v1/costs/trend': trend,
+    })
+    renderWithProviders(<OverviewPage />)
+    expect(await screen.findAllByText('No open waste.')).toHaveLength(2)
+    expect(screen.getByText('No open findings.')).toBeInTheDocument()
   })
 
   it('switches the donut between provider and region', async () => {
@@ -53,8 +64,8 @@ describe('OverviewPage', () => {
   })
 
   it('shows the API error message', async () => {
-    mockApi({})
+    mockApi({ 'GET /api/v1/summary': apiError(503, 'database_unavailable', 'The database is not reachable.') })
     renderWithProviders(<OverviewPage />)
-    expect(await screen.findByRole('alert')).toHaveTextContent('No mock for GET /api/v1/summary')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The database is not reachable.')
   })
 })

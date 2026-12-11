@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Finding } from '../../api/client'
 import { useFinding } from '../../api/queries'
-import { LevelBadge, StatusBadge } from '../../components/Badge'
+import { Badge, LevelBadge, StatusBadge } from '../../components/Badge'
 import { Drawer } from '../../components/Drawer'
 import { ErrorState, Loading } from '../../components/States'
 import { formatDateTime, formatMoney, humanize } from '../../lib/format'
@@ -20,13 +20,15 @@ export function FindingDrawer({ findingId, onClose }: { findingId: number; onClo
   )
 }
 
+/** The finding's sections, top to bottom in the order an engineer acts on them. */
 function FindingDetails({ finding }: { finding: Finding }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-2">
         <StatusBadge status={finding.status} />
         <LevelBadge level={finding.severity} label="Severity" />
-        <LevelBadge level={finding.confidence} label="Confidence" />
+        {/* High confidence is not bad news, so it does not use the severity colors. */}
+        <Badge>Confidence: {finding.confidence}</Badge>
       </div>
       {finding.status_reason && <p className="text-sm text-slate-600">Status reason: {finding.status_reason}</p>}
       <Section title="Resource">
@@ -63,6 +65,7 @@ function FindingDetails({ finding }: { finding: Finding }) {
   )
 }
 
+/** A titled section of the drawer. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
@@ -72,6 +75,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+/** Label and value pairs as a two-column description list. */
 function Facts({ facts }: { facts: [string, ReactNode][] }) {
   return (
     <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">

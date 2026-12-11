@@ -9,7 +9,7 @@ import { Pagination } from '../../components/Pagination'
 import { ErrorState, Loading } from '../../components/States'
 import { formatDateTime } from '../../lib/format'
 
-/** Every upload, newest first, with a delete action that re-runs analysis (R1.8). */
+/** Every upload, newest first, with a delete action after which the API runs the analysis again (R1.12). */
 export function IngestionTable() {
   const [page, setPage] = useState(1)
   const ingestions = useIngestions(page)
