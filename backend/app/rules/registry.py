@@ -35,17 +35,15 @@ RULES: list[Rule] = [
 ]
 
 
-def all_rules(rules: Iterable[Rule] | None = None) -> list[Rule]:
-    return list(RULES if rules is None else rules)
-
-
 def get_rule(rule_id: str) -> Rule | None:
+    """The rule with this ID, or None."""
     return next((r for r in RULES if r.id == rule_id), None)
 
 
 def enabled_rules(disabled: Iterable[str], rules: Iterable[Rule] | None = None) -> list[Rule]:
+    """The rules (all of RULES by default) whose IDs are not in `disabled`."""
     off = set(disabled)
-    return [r for r in all_rules(rules) if r.id not in off]
+    return [r for r in (RULES if rules is None else rules) if r.id not in off]
 
 
 def evaluate_all(ctx: RuleContext, rules: Iterable[Rule] | None = None) -> list[FindingDraft]:

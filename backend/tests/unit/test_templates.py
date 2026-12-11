@@ -172,11 +172,11 @@ def test_notes_repeat_scan_facts():
         ),
         (
             finding("AZ-DISK-UNATTACHED", f"{AZ}/Microsoft.Compute/disks/x'y", provider="azure"),
-            "resource_id does not match the Azure resource ID pattern",
+            "resource_id does not match the Azure managed disk ID pattern",
         ),
         (
             finding("AZ-DISK-UNATTACHED", f"{AZ}/Microsoft.Compute/snapshots/s1", provider="azure"),
-            "resource_id is not an Azure managed disk ID",
+            "resource_id does not match the Azure managed disk ID pattern",
         ),
         (finding("AWS-UNKNOWN", "vol-0a1b2c3d"), "no remediation template for rule AWS-UNKNOWN"),
     ],

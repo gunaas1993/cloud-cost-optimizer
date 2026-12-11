@@ -5,21 +5,19 @@ from shlex import quote
 from app.models import Finding as FindingRecord
 from app.remediation.base import Remediation, Step, Template
 
-AZURE_ID = (("azure_resource_id", "resource_id", "resource_id"),)
-
 
 def _group_and_name(resource_id: str) -> tuple[str, str]:
+    """The resource group and name in a validated Azure resource ID."""
     parts = resource_id.split("/")
     return parts[4], parts[-1]  # validated: /subscriptions/<s>/resourceGroups/<rg>/.../<name>
 
 
 def disk_unattached(f: FindingRecord) -> Remediation:
+    """Snapshot, then delete an unattached managed disk."""
     rid = quote(f.resource_id)
     group, name = _group_and_name(f.resource_id)
     backup = quote(f"cco-backup-{name}"[:80])
     return Remediation(
-        risk="medium",
-        reversible=False,
         steps=[
             Step(
                 "precheck",
@@ -48,10 +46,9 @@ def disk_unattached(f: FindingRecord) -> Remediation:
 
 
 def public_ip_unassociated(f: FindingRecord) -> Remediation:
+    """Delete a public IP that has no IP configuration."""
     rid = quote(f.resource_id)
     return Remediation(
-        risk="low",
-        reversible=False,
         steps=[
             Step(
                 "precheck",
@@ -71,11 +68,10 @@ def public_ip_unassociated(f: FindingRecord) -> Remediation:
 
 
 def vm_stopped(f: FindingRecord) -> Remediation:
+    """Deallocate a VM that is stopped but still allocated."""
     rid = quote(f.resource_id)
     query = quote("instanceView.statuses[1].code")
     return Remediation(
-        risk="low",
-        reversible=True,
         steps=[
             Step(
                 "precheck",
@@ -99,10 +95,9 @@ def vm_stopped(f: FindingRecord) -> Remediation:
 
 
 def snapshot_old(f: FindingRecord) -> Remediation:
+    """Delete an old snapshot whose source disk is gone."""
     rid = quote(f.resource_id)
     return Remediation(
-        risk="medium",
-        reversible=False,
         steps=[
             Step(
                 "precheck",
@@ -123,22 +118,19 @@ def snapshot_old(f: FindingRecord) -> Remediation:
 
 TEMPLATES = {
     "AZ-DISK-UNATTACHED": Template(
-        disk_unattached, "medium", False, AZURE_ID, backup_kind="snapshot"
+        disk_unattached,
+        "medium",
+        False,
+        (("azure_disk_id", "resource_id"),),
+        backup_kind="snapshot",
     ),
-    "AZ-PIP-UNASSOCIATED": Template(public_ip_unassociated, "low", False, AZURE_ID),
-    "AZ-VM-STOPPED-NOT-DEALLOCATED": Template(vm_stopped, "low", True, AZURE_ID),
-    "AZ-SNAPSHOT-OLD": Template(snapshot_old, "medium", False, AZURE_ID),
-}
-
-AZURE_TYPES = {
-    "AZ-DISK-UNATTACHED": ("/providers/Microsoft.Compute/disks/", "an Azure managed disk ID"),
-    "AZ-PIP-UNASSOCIATED": (
-        "/providers/Microsoft.Network/publicIPAddresses/",
-        "an Azure public IP ID",
+    "AZ-PIP-UNASSOCIATED": Template(
+        public_ip_unassociated, "low", False, (("azure_public_ip_id", "resource_id"),)
     ),
-    "AZ-VM-STOPPED-NOT-DEALLOCATED": (
-        "/providers/Microsoft.Compute/virtualMachines/",
-        "an Azure virtual machine ID",
+    "AZ-VM-STOPPED-NOT-DEALLOCATED": Template(
+        vm_stopped, "low", True, (("azure_vm_id", "resource_id"),)
     ),
-    "AZ-SNAPSHOT-OLD": ("/providers/Microsoft.Compute/snapshots/", "an Azure snapshot ID"),
+    "AZ-SNAPSHOT-OLD": Template(
+        snapshot_old, "medium", False, (("azure_snapshot_id", "resource_id"),)
+    ),
 }

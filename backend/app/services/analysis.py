@@ -14,9 +14,8 @@ from app.errors import Conflict
 from app.ingest.records import ResourceRecord
 from app.models import AnalysisRun, Finding, Resource
 from app.pricing import attribute_cost, money, severity
-from app.rules.aws import eip_alternate_keys
 from app.rules.base import FindingDraft
-from app.rules.context import CostIndex, RuleContext, RuleThresholds
+from app.rules.context import CostIndex, RuleContext, RuleThresholds, eip_alternate_keys
 from app.rules.registry import evaluate_all
 from app.services.pagination import page_of
 
@@ -113,25 +112,26 @@ class AnalysisService:
                 session.commit()
                 return failed
 
-    def build_context(self, session: Session) -> RuleContext:
+    def build_context(self, session: Session, now: datetime) -> RuleContext:
+        """What the rules read: live resources, every known key (gone too), and costs."""
         rows = session.scalars(select(Resource)).all()
-        live = [r for r in rows if not r.gone]
-        records = [_record(r) for r in live]
+        records = {row.id: _record(row) for row in rows}
         by_type: dict[str, list[ResourceRecord]] = {}
-        for record in records:
-            by_type.setdefault(record.resource_type, []).append(record)
-        known = {r.resource_key for r in rows} | eip_alternate_keys([_record(r) for r in rows])
+        for row in rows:
+            if not row.gone:
+                by_type.setdefault(row.resource_type, []).append(records[row.id])
+        known = {r.resource_key for r in records.values()} | eip_alternate_keys(records.values())
         return RuleContext(
             resources_by_type=by_type,
             known_keys=known,
             costs=CostIndex.build(session, self.thresholds.billing_window_days),
-            now=self.clock(),
+            now=now,
             thresholds=self.thresholds,
         )
 
     def _evaluate(self, session: Session, run: AnalysisRun) -> None:
         now = self.clock()
-        ctx = self.build_context(session)
+        ctx = self.build_context(session, now)
         drafts = evaluate_all(ctx)
         by_fingerprint = {d.fingerprint: d for d in drafts}
 
@@ -157,23 +157,23 @@ class AnalysisService:
             self._apply(finding, draft, ctx, run, now)
 
         disabled = set(self.thresholds.rules_disabled)
+        # A resource row that still exists (gone or not) means someone fixed the waste.
+        # No row means the data behind the finding was deleted.
+        known_resources = {
+            tuple(row)
+            for row in session.execute(
+                select(Resource.provider, Resource.account_id, Resource.resource_key)
+            )
+        }
         resolved = 0
         for fingerprint, finding in existing.items():
             if fingerprint in by_fingerprint or finding.status not in ACTIVE:
                 continue
             if finding.rule_id in disabled:
                 continue  # findings of disabled rules keep their status
-            still_known = session.scalar(
-                select(func.count())
-                .select_from(Resource)
-                .where(
-                    Resource.provider == finding.provider,
-                    Resource.account_id == finding.account_id,
-                    Resource.resource_key == finding.resource_key,
-                )
-            )
+            key = (finding.provider, finding.account_id, finding.resource_key)
             finding.status = "resolved"
-            finding.status_reason = "remediated" if still_known else "data_removed"
+            finding.status_reason = "remediated" if key in known_resources else "data_removed"
             finding.resolved_at = now
             resolved += 1
 
@@ -191,6 +191,7 @@ class AnalysisService:
     def _apply(
         finding: Finding, draft: FindingDraft, ctx: RuleContext, run: AnalysisRun, now: datetime
     ) -> None:
+        """Copy a priced draft onto its finding, with a Cost basis evidence item at the end."""
         priced = attribute_cost(draft, ctx.costs)
         finding.rule_id = draft.rule_id
         finding.category = draft.category
@@ -234,6 +235,7 @@ def summarize(session: Session) -> dict[str, Decimal | int]:
 
 
 def _record(row: Resource) -> ResourceRecord:
+    """A resource row as the record shape the rules read."""
     return ResourceRecord(
         provider=row.provider,
         account_id=row.account_id,

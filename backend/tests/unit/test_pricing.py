@@ -99,6 +99,37 @@ def test_stopped_instance_uses_its_volumes():
     assert no_billing.cost_source == "estimate"
 
 
+def test_stopped_instance_with_a_missing_volume_is_unknown():
+    d = draft(
+        rule_id="AWS-EC2-STOPPED",
+        resource_type="ec2_instance",
+        key="i-1",
+        volume_ids=["vol-9", "vol-gone"],
+        volumes=[{"volume_type": "gp3", "size_gb": 200}, {}],
+    )
+    result = attribute_cost(d, CostIndex(30, []))
+    assert result.monthly_cost == Decimal("0.00")
+    assert result.cost_source == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("hours", "shown"),
+    [(36, "1.5 days"), (2, "0.08 days")],
+)
+def test_partial_days_are_rounded_in_the_basis(hours, shown):
+    short = CostEntry(
+        "111111111111",
+        "us-east-1",
+        "vol-1",
+        "USE1-EBS:VolumeUsage.gp3",
+        Decimal("1.00"),
+        Decimal(0),
+        END - timedelta(hours=hours),
+        END,
+    )
+    assert shown in attribute_cost(draft(), CostIndex(30, [short])).basis
+
+
 @pytest.mark.parametrize(
     ("resource_type", "inputs", "expected", "basis_part"),
     [
@@ -134,7 +165,7 @@ def test_stopped_instance_uses_its_volumes():
     ],
 )
 def test_estimates(resource_type, inputs, expected, basis_part):
-    result = estimate(resource_type, inputs)
+    result = estimate(draft(rule_id="ANY", resource_type=resource_type, **inputs))
     assert result is not None
     amount, basis = result
     assert amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == Decimal(expected)
@@ -152,7 +183,7 @@ def test_estimates(resource_type, inputs, expected, basis_part):
     ],
 )
 def test_no_estimate(resource_type, inputs):
-    assert estimate(resource_type, inputs) is None
+    assert estimate(draft(rule_id="ANY", resource_type=resource_type, **inputs)) is None
 
 
 def test_unknown_instance_type_costs_zero_and_is_unknown():

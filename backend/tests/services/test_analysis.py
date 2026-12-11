@@ -171,3 +171,46 @@ def test_a_failing_run_is_stored_as_failed(factory, monkeypatch):
     assert run.error == "RuntimeError: boom"
     with factory() as session:
         assert session.scalars(select(AnalysisRun.status)).all() == ["failed"]
+
+
+def test_cost_window_counts_rows_that_overlap_it(session):
+    """A monthly row that starts before the 30-day window still counts (design 8.4)."""
+    from datetime import timedelta
+
+    from app.models import CostLineItem, Ingestion
+    from app.rules.context import CostIndex
+
+    ingestion = Ingestion(
+        filename="cur.csv", source_type="aws_cur2", provider="aws", sha256="a" * 64
+    )
+    session.add(ingestion)
+    session.flush()
+    end = datetime(2026, 12, 1, tzinfo=UTC)
+
+    def row(key, start, amount):
+        return CostLineItem(
+            ingestion_id=ingestion.id,
+            provider="aws",
+            account_id="111111111111",
+            usage_start=start,
+            usage_end=end if key != "vol-old" else start + timedelta(days=1),
+            service="AmazonEC2",
+            usage_type="EBS:VolumeUsage.gp3",
+            resource_id=key,
+            resource_key=key,
+            region="us-east-1",
+            quantity=Decimal("1"),
+            cost=Decimal(amount),
+            currency="USD",
+            charge_type="usage",
+        )
+
+    session.add_all(
+        [
+            row("vol-monthly", end - timedelta(days=31), "8.00"),  # 31-day row: overlaps
+            row("vol-old", end - timedelta(days=60), "5.00"),  # ended before the window
+        ]
+    )
+    session.flush()
+    index = CostIndex.build(session, 30)
+    assert [(e.resource_key, e.cost) for e in index.entries] == [("vol-monthly", Decimal("8"))]

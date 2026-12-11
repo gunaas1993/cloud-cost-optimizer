@@ -44,6 +44,8 @@ ignore = ["S101"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --cov=app --cov-report=term-missing:skip-covered"
+# A deprecation warning today is a break after the next upgrade, so fail on it now.
+filterwarnings = ["error"]
 
 [tool.coverage.run]
 branch = true

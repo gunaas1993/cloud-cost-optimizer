@@ -5,9 +5,8 @@ import pytest
 
 from app.config import Settings
 from app.ingest.records import ResourceRecord
-from app.rules.aws import eip_alternate_keys
 from app.rules.base import Evidence, FindingDraft
-from app.rules.context import CostEntry, CostIndex, RuleContext, RuleThresholds
+from app.rules.context import CostEntry, CostIndex, RuleContext, RuleThresholds, eip_alternate_keys
 from app.rules.registry import RULES, enabled_rules, evaluate_all, get_rule
 
 NOW = datetime(2026, 12, 11, 9, tzinfo=UTC)
@@ -342,6 +341,8 @@ def test_snapshot_age_threshold_can_be_zero():
     assert (
         len(run("AWS-SNAPSHOT-ORPHANED", ctx([snapshot("snap-new", 1)], snapshot_age_days=0))) == 1
     )
+    minutes_old = snapshot("snap-minutes", 20 / (24 * 60))  # 20 minutes old
+    assert len(run("AWS-SNAPSHOT-ORPHANED", ctx([minutes_old], snapshot_age_days=0))) == 1
 
 
 ALB = "arn:aws:elasticloadbalancing:us-east-1:111111111111:loadbalancer/app/web/50dc6c495c0c9188"
@@ -361,8 +362,15 @@ def test_elb_idle_inventory_branch():
         "active",
         attributes={"type": "application", "healthy_target_count": 2},
     )
-    drafts = run("AWS-ELB-IDLE", ctx([idle, busy]))
-    assert [d.resource_id for d in drafts] == [ALB]
+    gateway = res(
+        "load_balancer",
+        ALB.replace("/app/", "/gwy/"),
+        "active",
+        attributes={"type": "gateway", "healthy_target_count": 0},
+    )
+    untyped = res("load_balancer", ALB + "y", "active", attributes={"healthy_target_count": 0})
+    drafts = run("AWS-ELB-IDLE", ctx([idle, busy, gateway, untyped]))
+    assert sorted(d.resource_id for d in drafts) == [ALB, ALB + "y"]  # no type means application
 
 
 def test_elb_idle_billing_branch():
@@ -378,6 +386,13 @@ def test_elb_idle_billing_branch():
     assert drafts[0].resource_name == "web"
     known = run("AWS-ELB-IDLE", ctx([], costs, known={ALB}))
     assert known == []
+
+
+def test_elb_billing_branch_skips_gateway_and_classic_load_balancers():
+    gateway = ALB.replace("/app/", "/gwy/")
+    classic = "arn:aws:elasticloadbalancing:us-east-1:111111111111:loadbalancer/old-web"
+    costs = [cost(key, "USE1-LoadBalancerUsage", "720") for key in (gateway, classic)]
+    assert run("AWS-ELB-IDLE", ctx([], costs)) == []
 
 
 def test_nat_idle():

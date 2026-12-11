@@ -4,20 +4,21 @@ from shlex import quote
 
 from app.models import Finding as FindingRecord
 from app.remediation.base import Remediation, Step, Template, boto3_ec2, boto3_snippet
+from app.rules.aws import CPU_AVERAGE, CPU_MAXIMUM, DAYS_OF_DATA, HEALTHY_TARGETS, KEPT_VOLUMES
 
 
-def evidence(f: FindingRecord, label: str) -> str | None:
+def _evidence_value(f: FindingRecord, label: str) -> str | None:
+    """The value of the finding's evidence item with this label, or None."""
     return next((e["value"] for e in f.evidence or [] if e.get("label") == label), None)
 
 
 def ebs_unattached(f: FindingRecord) -> Remediation:
+    """Snapshot, delete, and verify an unattached EBS volume."""
     vol = quote(f.resource_id)  # validated as an EBS volume ID before this call
     region = quote(f.region)  # validated as an AWS region before this call
     backup_tags = quote(f"ResourceType=snapshot,Tags=[{{Key=cco:backup-of,Value={f.resource_id}}}]")
     backup_filter = quote(f"Name=tag:cco:backup-of,Values={f.resource_id}")
     return Remediation(
-        risk="medium",
-        reversible=False,
         steps=[
             Step(
                 "precheck",
@@ -71,11 +72,10 @@ def ebs_unattached(f: FindingRecord) -> Remediation:
 
 
 def eip_idle(f: FindingRecord) -> Remediation:
+    """Release an idle Elastic IP after checking it is still unassociated."""
     alloc = quote(f.resource_id)
     region = quote(f.region)
     return Remediation(
-        risk="low",
-        reversible=False,
         steps=[
             Step(
                 "precheck",
@@ -113,14 +113,13 @@ def _state_query() -> str:
 
 
 def ec2_idle(f: FindingRecord) -> Remediation:
+    """Stop an idle instance; starting it again undoes the fix."""
     inst = quote(f.resource_id)
     region = quote(f.region)
-    avg = evidence(f, "CPU average") or "unknown"
-    peak = evidence(f, "CPU maximum") or "unknown"
-    days = evidence(f, "Days of data") or "unknown"
+    avg = _evidence_value(f, CPU_AVERAGE) or "unknown"
+    peak = _evidence_value(f, CPU_MAXIMUM) or "unknown"
+    days = _evidence_value(f, DAYS_OF_DATA) or "unknown"
     return Remediation(
-        risk="low",
-        reversible=True,
         steps=[
             Step(
                 "precheck",
@@ -157,11 +156,12 @@ def ec2_idle(f: FindingRecord) -> Remediation:
 
 
 def ec2_stopped(f: FindingRecord) -> Remediation:
+    """Create an AMI of a long-stopped instance, then terminate it."""
     inst = quote(f.resource_id)
     region = quote(f.region)
     image_tags = quote(f"ResourceType=image,Tags=[{{Key=cco:backup-of,Value={f.resource_id}}}]")
     image_filter = quote(f"Name=tag:cco:backup-of,Values={f.resource_id}")
-    kept = evidence(f, "Volumes kept after termination")
+    kept = _evidence_value(f, KEPT_VOLUMES)
     notes = [
         "The backup image keeps EBS snapshots of the instance's volumes, which are billed "
         "per GB-month. Deregister it and delete its snapshots when you no longer need it."
@@ -172,8 +172,6 @@ def ec2_stopped(f: FindingRecord) -> Remediation:
             "The next scan reports them as unattached."
         )
     return Remediation(
-        risk="high",
-        reversible=False,
         steps=[
             Step(
                 "precheck",
@@ -224,12 +222,11 @@ def ec2_stopped(f: FindingRecord) -> Remediation:
 
 
 def snapshot_orphaned(f: FindingRecord) -> Remediation:
+    """Delete an orphaned EBS snapshot after checking it still exists."""
     snap = quote(f.resource_id)
     region = quote(f.region)
     used_by = quote(f"Name=block-device-mapping.snapshot-id,Values={f.resource_id}")
     return Remediation(
-        risk="medium",
-        reversible=False,
         steps=[
             Step(
                 "precheck",
@@ -264,9 +261,10 @@ def snapshot_orphaned(f: FindingRecord) -> Remediation:
 
 
 def elb_idle(f: FindingRecord) -> Remediation:
+    """Delete an idle load balancer after checking it still has no healthy targets."""
     arn = quote(f.resource_id)
     region = quote(f.region)
-    healthy = evidence(f, "Healthy targets")
+    healthy = _evidence_value(f, HEALTHY_TARGETS)
     notes = [
         "Target groups are not deleted with the load balancer. Delete them separately if "
         "nothing else uses them."
@@ -274,8 +272,6 @@ def elb_idle(f: FindingRecord) -> Remediation:
     if healthy is not None:
         notes.insert(0, f"The scan found {healthy} healthy targets.")
     return Remediation(
-        risk="medium",
-        reversible=False,
         steps=[
             Step(
                 "precheck",
@@ -307,11 +303,10 @@ def elb_idle(f: FindingRecord) -> Remediation:
 
 
 def nat_idle(f: FindingRecord) -> Remediation:
+    """Delete an idle NAT gateway and wait until it is gone."""
     nat = quote(f.resource_id)
     region = quote(f.region)
     return Remediation(
-        risk="medium",
-        reversible=False,
         steps=[
             Step(
                 "precheck",
@@ -346,35 +341,29 @@ def nat_idle(f: FindingRecord) -> Remediation:
     )
 
 
-REGION = ("aws_region", "region", "region")
+REGION = ("aws_region", "region")
 TEMPLATES = {
     "AWS-EBS-UNATTACHED": Template(
         ebs_unattached,
         "medium",
         False,
-        (REGION, ("ebs_volume", "resource_id", "resource_id")),
+        (REGION, ("ebs_volume", "resource_id")),
         backup_kind="snapshot",
     ),
-    "AWS-EIP-IDLE": Template(
-        eip_idle, "low", False, (REGION, ("eip_allocation", "resource_id", "resource_id"))
-    ),
-    "AWS-EC2-IDLE": Template(
-        ec2_idle, "low", True, (REGION, ("ec2_instance", "resource_id", "resource_id"))
-    ),
+    "AWS-EIP-IDLE": Template(eip_idle, "low", False, (REGION, ("eip_allocation", "resource_id"))),
+    "AWS-EC2-IDLE": Template(ec2_idle, "low", True, (REGION, ("ec2_instance", "resource_id"))),
     "AWS-EC2-STOPPED": Template(
         ec2_stopped,
         "high",
         False,
-        (REGION, ("ec2_instance", "resource_id", "resource_id")),
+        (REGION, ("ec2_instance", "resource_id")),
         backup_kind="image",
     ),
     "AWS-SNAPSHOT-ORPHANED": Template(
-        snapshot_orphaned, "medium", False, (REGION, ("ebs_snapshot", "resource_id", "resource_id"))
+        snapshot_orphaned, "medium", False, (REGION, ("ebs_snapshot", "resource_id"))
     ),
     "AWS-ELB-IDLE": Template(
-        elb_idle, "medium", False, (REGION, ("load_balancer_arn", "resource_id", "resource_id"))
+        elb_idle, "medium", False, (REGION, ("load_balancer_arn", "resource_id"))
     ),
-    "AWS-NAT-IDLE": Template(
-        nat_idle, "medium", False, (REGION, ("nat_gateway", "resource_id", "resource_id"))
-    ),
+    "AWS-NAT-IDLE": Template(nat_idle, "medium", False, (REGION, ("nat_gateway", "resource_id"))),
 }

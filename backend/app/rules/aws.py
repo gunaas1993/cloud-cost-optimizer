@@ -2,20 +2,45 @@
 
 from collections import defaultdict
 from collections.abc import Iterable
+from datetime import timedelta
 from decimal import Decimal
 
-from app.ingest.keys import elastic_ip_key
-from app.rules.base import Evidence, FindingDraft
+from app.rules.base import (
+    Category,
+    Confidence,
+    Evidence,
+    FindingDraft,
+    Needs,
+    billing_draft,
+    draft_from,
+)
 from app.rules.context import CostEntry, RuleContext
-from app.rules.helpers import date, days_between, number, pct
+from app.rules.helpers import parse_datetime, parse_number, pct, quantity
+
+# Evidence labels the remediation templates read back, defined once for both sides.
+CPU_AVERAGE = "CPU average"
+CPU_MAXIMUM = "CPU maximum"
+DAYS_OF_DATA = "Days of data"
+KEPT_VOLUMES = "Volumes kept after termination"
+HEALTHY_TARGETS = "Healthy targets"
+
+# The ELB rule covers Application and Network Load Balancers only (rules catalog).
+LOAD_BALANCER_TYPES = ("application", "network")
+LOAD_BALANCER_ARN_MARKERS = (":loadbalancer/app/", ":loadbalancer/net/")
 
 
 def _billing_groups(ctx: RuleContext, marker: str) -> dict[tuple[str, str], list[CostEntry]]:
+    """Cost entries whose usage type contains `marker`, by (account, resource key)."""
     groups: dict[tuple[str, str], list[CostEntry]] = defaultdict(list)
     for entry in ctx.costs.entries:
         if marker in entry.usage_type:
             groups[(entry.account_id, entry.resource_key)].append(entry)
     return groups
+
+
+def total_quantity(entries: Iterable[CostEntry]) -> Decimal:
+    """The summed billed quantity of the entries (hours, GB, or capacity units)."""
+    return sum((e.quantity for e in entries), Decimal(0))
 
 
 class EbsUnattachedRule:
@@ -24,9 +49,9 @@ class EbsUnattachedRule:
     resource_type = "ebs_volume"
     title = "Unattached EBS volume"
     description = "An EBS volume that no instance uses. AWS bills it every hour."
-    needs = "inventory"
-    category = "unattached_storage"
-    confidence = "high"
+    needs: Needs = "inventory"
+    category: Category = "unattached_storage"
+    confidence: Confidence = "high"
     recommended_action = "Snapshot, then delete the volume"
     thresholds: tuple[str, ...] = ()
 
@@ -35,24 +60,15 @@ class EbsUnattachedRule:
             if r.state != "available":
                 continue
             volume_type = r.attributes.get("volume_type", "gp3")
-            yield FindingDraft(
-                rule_id=self.id,
-                provider="aws",
-                account_id=r.account_id,
-                region=r.region,
-                resource_key=r.resource_key,
-                resource_id=r.resource_id,
-                resource_type=r.resource_type,
-                resource_name=r.name,
+            yield draft_from(
+                self,
+                r,
                 title=f"Unattached {volume_type} volume, {r.size_gb} GB",
-                category="unattached_storage",
-                confidence="high",
                 evidence=[
                     Evidence("State", r.state),
                     Evidence("Size", f"{r.size_gb} GB"),
                     Evidence("Volume type", volume_type),
                 ],
-                recommended_action=self.recommended_action,
                 estimate_inputs={"volume_type": volume_type, "size_gb": r.size_gb},
             )
 
@@ -66,9 +82,9 @@ class EipIdleRule:
         "An Elastic IP that is not associated with a running resource, or that billing shows "
         "as an idle address. AWS bills every public IPv4 address by the hour."
     )
-    needs = "either"
-    category = "unused_network"
-    confidence = "high"
+    needs: Needs = "either"
+    category: Category = "unused_network"
+    confidence: Confidence = "high"
     recommended_action = "Release the address"
     thresholds: tuple[str, ...] = ()
 
@@ -77,18 +93,10 @@ class EipIdleRule:
             if r.state == "associated" or r.attributes.get("association_id"):
                 continue
             public_ip = r.attributes.get("public_ip")
-            yield FindingDraft(
-                rule_id=self.id,
-                provider="aws",
-                account_id=r.account_id,
-                region=r.region,
-                resource_key=r.resource_key,
-                resource_id=r.resource_id,
-                resource_type=r.resource_type,
-                resource_name=r.name,
+            yield draft_from(
+                self,
+                r,
                 title=f"Idle Elastic IP {public_ip or r.resource_id}",
-                category="unused_network",
-                confidence="high",
                 evidence=[
                     Evidence("State", r.state or "unassociated"),
                     Evidence("Public IP", str(public_ip or "unknown")),
@@ -96,7 +104,6 @@ class EipIdleRule:
                         "Allocation ID", str(r.attributes.get("allocation_id") or r.resource_id)
                     ),
                 ],
-                recommended_action=self.recommended_action,
                 estimate_inputs={"public_ip": public_ip},
             )
         # Billing branch: idle addresses the inventory does not know (R3.3).
@@ -104,25 +111,18 @@ class EipIdleRule:
             if key in ctx.known_keys:
                 continue
             raw = key.removeprefix("ip:")
-            hours = sum((e.quantity for e in entries), Decimal(0))
-            yield FindingDraft(
-                rule_id=self.id,
-                provider="aws",
+            yield billing_draft(
+                self,
                 account_id=account_id,
                 region=entries[0].region,
                 resource_key=key,
                 resource_id=raw,
-                resource_type="elastic_ip",
-                resource_name=None,
                 title=f"Idle Elastic IP {raw} (billing only)",
-                category="unused_network",
-                confidence="high",
                 evidence=[
                     Evidence("Usage type", entries[0].usage_type),
-                    Evidence("Idle hours billed", f"{hours.normalize():f}"),
+                    Evidence("Idle hours billed", quantity(total_quantity(entries))),
                     Evidence("Source", "Billing export only. No inventory record."),
                 ],
-                recommended_action=self.recommended_action,
                 estimate_inputs={"public_ip": raw if key.startswith("ip:") else None},
             )
 
@@ -136,9 +136,9 @@ class Ec2IdleRule:
         "A running instance whose CPU stayed low over the lookback period. "
         "It is billed for every hour it runs."
     )
-    needs = "inventory"
-    category = "idle_compute"
-    confidence = "medium"
+    needs: Needs = "inventory"
+    category: Category = "idle_compute"
+    confidence: Confidence = "medium"
     recommended_action = "Stop the instance, or resize it"
     thresholds = (
         "ec2_idle_cpu_avg_pct",
@@ -152,33 +152,24 @@ class Ec2IdleRule:
         for r in ctx.resources("ec2_instance"):
             if r.state != "running":
                 continue
-            avg = number(r.metrics.get("cpu_avg_pct"))
-            peak = number(r.metrics.get("cpu_max_pct"))
-            days = number(r.metrics.get("metric_days")) or 0
-            if avg is None or peak is None or days < max(t.ec2_idle_min_days, 0) or days == 0:
+            avg = parse_number(r.metrics.get("cpu_avg_pct"))
+            peak = parse_number(r.metrics.get("cpu_max_pct"))
+            days = parse_number(r.metrics.get("metric_days")) or 0
+            if avg is None or peak is None or days <= 0 or days < t.ec2_idle_min_days:
                 continue  # no data, no finding
             if not (avg < t.ec2_idle_cpu_avg_pct and peak < t.ec2_idle_cpu_max_pct):
                 continue
             instance_type = r.attributes.get("instance_type", "unknown")
-            yield FindingDraft(
-                rule_id=self.id,
-                provider="aws",
-                account_id=r.account_id,
-                region=r.region,
-                resource_key=r.resource_key,
-                resource_id=r.resource_id,
-                resource_type=r.resource_type,
-                resource_name=r.name,
+            yield draft_from(
+                self,
+                r,
                 title=f"Idle {instance_type} instance",
-                category="idle_compute",
-                confidence="medium",
                 evidence=[
-                    Evidence("CPU average", pct(avg)),
-                    Evidence("CPU maximum", pct(peak)),
-                    Evidence("Days of data", str(int(days))),
+                    Evidence(CPU_AVERAGE, pct(avg)),
+                    Evidence(CPU_MAXIMUM, pct(peak)),
+                    Evidence(DAYS_OF_DATA, str(int(days))),
                     Evidence("Instance type", instance_type),
                 ],
-                recommended_action=self.recommended_action,
                 estimate_inputs={"instance_type": instance_type},
             )
 
@@ -192,9 +183,9 @@ class Ec2StoppedRule:
         "An instance stopped for a long time. It has no compute charge, but its attached "
         "volumes are still billed."
     )
-    needs = "inventory"
-    category = "idle_compute"
-    confidence = "high"
+    needs: Needs = "inventory"
+    category: Category = "idle_compute"
+    confidence: Confidence = "high"
     recommended_action = "Create an AMI, then terminate"
     thresholds = ("ec2_stopped_days",)
 
@@ -203,49 +194,41 @@ class Ec2StoppedRule:
         for r in ctx.resources("ec2_instance"):
             if r.state != "stopped":
                 continue
-            since = date(r.attributes.get("stopped_since"))
+            since = parse_datetime(r.attributes.get("stopped_since"))
             if since is None:
                 continue
-            stopped_days = days_between(since, ctx.now)
-            if stopped_days <= ctx.thresholds.ec2_stopped_days:
+            stopped = ctx.now - since
+            if stopped <= timedelta(days=ctx.thresholds.ec2_stopped_days):
                 continue
             kept = set(r.attributes.get("kept_volume_ids") or [])
             billed = [v for v in r.attributes.get("attached_volume_ids") or [] if v not in kept]
             if not billed:
                 continue  # termination would save nothing
-            yield FindingDraft(
-                rule_id=self.id,
-                provider="aws",
-                account_id=r.account_id,
-                region=r.region,
-                resource_key=r.resource_key,
-                resource_id=r.resource_id,
-                resource_type=r.resource_type,
-                resource_name=r.name,
-                title=f"Instance stopped for {stopped_days} days",
-                category="idle_compute",
-                confidence="high",
-                evidence=[
-                    Evidence("State", "stopped"),
-                    Evidence("Stopped since", since.date().isoformat()),
-                    Evidence("Days stopped", str(stopped_days)),
-                    Evidence("Volumes deleted on termination", ", ".join(billed)),
-                    *(
-                        [Evidence("Volumes kept after termination", ", ".join(sorted(kept)))]
-                        if kept
-                        else []
-                    ),
-                ],
-                recommended_action=self.recommended_action,
+            evidence = [
+                Evidence("State", "stopped"),
+                Evidence("Stopped since", since.date().isoformat()),
+                Evidence("Days stopped", str(stopped.days)),
+                Evidence("Volumes deleted on termination", ", ".join(billed)),
+            ]
+            if kept:
+                evidence.append(Evidence(KEPT_VOLUMES, ", ".join(sorted(kept))))
+            yield draft_from(
+                self,
+                r,
+                title=f"Instance stopped for {stopped.days} days",
+                evidence=evidence,
                 estimate_inputs={
                     "volume_ids": billed,
+                    # An empty entry has no price, so a volume missing from the inventory
+                    # makes the whole estimate unknown instead of silently cheaper.
                     "volumes": [
                         {
                             "volume_type": volumes[v].attributes.get("volume_type", "gp3"),
                             "size_gb": volumes[v].size_gb,
                         }
-                        for v in billed
                         if v in volumes
+                        else {}
+                        for v in billed
                     ],
                 },
             )
@@ -260,9 +243,9 @@ class SnapshotOrphanedRule:
         "An old snapshot whose source volume no longer exists and that no AMI owned by "
         "the account uses."
     )
-    needs = "inventory"
-    category = "stale_backup"
-    confidence = "medium"
+    needs: Needs = "inventory"
+    category: Category = "stale_backup"
+    confidence: Confidence = "medium"
     recommended_action = "Delete the snapshot"
     thresholds = ("snapshot_age_days",)
 
@@ -274,33 +257,25 @@ class SnapshotOrphanedRule:
         for r in ctx.resources("ebs_snapshot"):
             if r.created_at is None:
                 continue
-            age = days_between(r.created_at, ctx.now)
-            if age <= ctx.thresholds.snapshot_age_days:
+            # Compare times, not whole days, so a threshold of 0 flags a minutes-old snapshot.
+            age = ctx.now - r.created_at
+            if age <= timedelta(days=ctx.thresholds.snapshot_age_days):
                 continue
             source = r.attributes.get("source_volume_id")
             if source and source in live_volumes:
                 continue
             if r.attributes.get("used_by_ami_ids") or r.resource_id in ami_snapshots:
                 continue
-            yield FindingDraft(
-                rule_id=self.id,
-                provider="aws",
-                account_id=r.account_id,
-                region=r.region,
-                resource_key=r.resource_key,
-                resource_id=r.resource_id,
-                resource_type=r.resource_type,
-                resource_name=r.name,
-                title=f"Orphaned snapshot, {r.size_gb} GB, {age} days old",
-                category="stale_backup",
-                confidence="medium",
+            yield draft_from(
+                self,
+                r,
+                title=f"Orphaned snapshot, {r.size_gb} GB, {age.days} days old",
                 evidence=[
-                    Evidence("Age", f"{age} days"),
+                    Evidence("Age", f"{age.days} days"),
                     Evidence("Source volume", f"{source or 'unknown'} (no longer exists)"),
                     Evidence("Size", f"{r.size_gb} GB"),
                     Evidence("Used by an AMI", "No"),
                 ],
-                recommended_action=self.recommended_action,
                 estimate_inputs={"size_gb": r.size_gb},
             )
 
@@ -314,63 +289,50 @@ class ElbIdleRule:
         "An Application or Network Load Balancer with no healthy targets, or with billed "
         "hours but almost no capacity units used."
     )
-    needs = "either"
-    category = "idle_load_balancer"
-    confidence = "medium"
+    needs: Needs = "either"
+    category: Category = "idle_load_balancer"
+    confidence: Confidence = "medium"
     recommended_action = "Delete the load balancer"
     thresholds = ("elb_idle_lcu_max",)
 
     def evaluate(self, ctx: RuleContext) -> Iterable[FindingDraft]:
         for r in ctx.resources("load_balancer"):
-            healthy = number(r.attributes.get("healthy_target_count"))
+            if r.attributes.get("type", "application") not in LOAD_BALANCER_TYPES:
+                continue
+            healthy = parse_number(r.attributes.get("healthy_target_count"))
             if healthy is None or healthy > 0:
                 continue
-            yield FindingDraft(
-                rule_id=self.id,
-                provider="aws",
-                account_id=r.account_id,
-                region=r.region,
-                resource_key=r.resource_key,
-                resource_id=r.resource_id,
-                resource_type=r.resource_type,
-                resource_name=r.name,
+            yield draft_from(
+                self,
+                r,
                 title=f"Load balancer {r.name or r.resource_id} has no healthy targets",
-                category="idle_load_balancer",
-                confidence="medium",
                 evidence=[
                     Evidence("Type", str(r.attributes.get("type", "unknown"))),
-                    Evidence("Healthy targets", "0"),
+                    Evidence(HEALTHY_TARGETS, "0"),
                     Evidence("State", r.state or "unknown"),
                 ],
-                recommended_action=self.recommended_action,
-                estimate_inputs={},
             )
+        # Billing branch: ALB and NLB ARNs with billed hours and almost no capacity units.
         lcu = _billing_groups(ctx, "LCUUsage")
         for (account_id, key), entries in _billing_groups(ctx, "LoadBalancerUsage").items():
-            if key in ctx.known_keys:
+            if key in ctx.known_keys or not any(m in key for m in LOAD_BALANCER_ARN_MARKERS):
                 continue
-            used = sum((e.quantity for e in lcu.get((account_id, key), [])), Decimal(0))
+            used = total_quantity(lcu.get((account_id, key), []))
             if used >= Decimal(str(ctx.thresholds.elb_idle_lcu_max)):
                 continue
-            name = key.rsplit("/", 2)[-2] if key.count("/") >= 2 else key
-            yield FindingDraft(
-                rule_id=self.id,
-                provider="aws",
+            name = key.split("/")[-2]  # arn:...:loadbalancer/app/<name>/<id>
+            yield billing_draft(
+                self,
                 account_id=account_id,
                 region=entries[0].region,
                 resource_key=key,
                 resource_id=key,
-                resource_type="load_balancer",
                 resource_name=name,
-                title=f"Load balancer {name} used {used.normalize():f} LCU (billing only)",
-                category="idle_load_balancer",
-                confidence="medium",
+                title=f"Load balancer {name} used {quantity(used)} LCU (billing only)",
                 evidence=[
-                    Evidence("Capacity units used", f"{used.normalize():f} LCU"),
+                    Evidence("Capacity units used", f"{quantity(used)} LCU"),
                     Evidence("Source", "Billing export only. No inventory record."),
                 ],
-                recommended_action=self.recommended_action,
-                estimate_inputs={},
             )
 
 
@@ -380,9 +342,9 @@ class NatIdleRule:
     resource_type = "nat_gateway"
     title = "Idle NAT gateway"
     description = "A NAT gateway billed by the hour that processed almost no data."
-    needs = "billing"
-    category = "unused_network"
-    confidence = "medium"
+    needs: Needs = "billing"
+    category: Category = "unused_network"
+    confidence: Confidence = "medium"
     recommended_action = "Delete the NAT gateway and release its IP"
     thresholds = ("nat_idle_gb_max",)
 
@@ -390,35 +352,20 @@ class NatIdleRule:
         # Billing only, with no inventory branch, so it does not skip known keys.
         data = _billing_groups(ctx, "NatGateway-Bytes")
         for (account_id, key), entries in _billing_groups(ctx, "NatGateway-Hours").items():
-            gb = sum((e.quantity for e in data.get((account_id, key), [])), Decimal(0))
+            gb = total_quantity(data.get((account_id, key), []))
             if gb >= Decimal(str(ctx.thresholds.nat_idle_gb_max)):
                 continue
-            yield FindingDraft(
-                rule_id=self.id,
-                provider="aws",
+            covered = max(e.last_end for e in entries) - min(e.first_start for e in entries)
+            days = min(max(covered.days, 1), ctx.costs.window_days)
+            yield billing_draft(
+                self,
                 account_id=account_id,
                 region=entries[0].region,
                 resource_key=key,
                 resource_id=key,
-                resource_type="nat_gateway",
-                resource_name=None,
-                title=f"NAT gateway processed {gb:.2f} GB in {ctx.costs.window_days} days",
-                category="unused_network",
-                confidence="medium",
+                title=f"NAT gateway processed {gb:.2f} GB in {days} days",
                 evidence=[
                     Evidence("Data processed", f"{gb:.2f} GB"),
-                    Evidence("Hours billed", f"{sum((e.quantity for e in entries), Decimal(0)):f}"),
+                    Evidence("Hours billed", quantity(total_quantity(entries))),
                 ],
-                recommended_action=self.recommended_action,
-                estimate_inputs={},
             )
-
-
-def eip_alternate_keys(resources) -> set[str]:
-    keys = set()
-    for r in resources:
-        if r.resource_type == "elastic_ip":
-            alt = elastic_ip_key(r.attributes.get("public_ip"))
-            if alt:
-                keys.add(alt)
-    return keys

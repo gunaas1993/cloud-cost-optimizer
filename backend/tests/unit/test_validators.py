@@ -20,7 +20,10 @@ ALB = "arn:aws:elasticloadbalancing:us-east-1:111111111111:loadbalancer/app/stag
         ("nat_gateway", "nat-0a1b2c3d4e5f67890"),
         ("load_balancer_arn", ALB),
         ("load_balancer_arn", ALB.replace("/app/", "/net/")),
-        ("azure_resource_id", AZ),
+        ("azure_disk_id", AZ),
+        ("azure_snapshot_id", AZ.replace("/disks/", "/snapshots/")),
+        ("azure_vm_id", AZ.replace("/disks/", "/virtualMachines/")),
+        ("azure_public_ip_id", AZ.replace("Compute/disks", "Network/publicIPAddresses")),
     ],
 )
 def test_valid_identifiers(kind, value):
@@ -36,8 +39,8 @@ def test_valid_identifiers(kind, value):
         ("ebs_volume", "vol-`id`"),
         ("ebs_volume", "vol-0a1b2c3d\n"),
         ("aws_region", "us-east-1 && curl x"),
-        ("azure_resource_id", AZ.replace("RG-DATA", "RG'DATA")),
-        ("azure_resource_id", AZ + "'; rm -rf /"),
+        ("azure_disk_id", AZ.replace("RG-DATA", "RG'DATA")),
+        ("azure_disk_id", AZ + "'; rm -rf /"),
         # Other malformed values
         ("ebs_volume", "vol-0A1B2C3D"),
         ("ebs_volume", "vol-0a1b2c3d4"),  # 9 hex characters: neither 8 nor 17
@@ -49,8 +52,12 @@ def test_valid_identifiers(kind, value):
         ("aws_region", "us-east-1\n"),
         ("load_balancer_arn", ALB + " --force"),
         ("load_balancer_arn", ALB.replace("/app/", "/gwy/")),
-        ("azure_resource_id", AZ.replace("Microsoft.Compute", "Microsoft.Storage")),
-        ("azure_resource_id", AZ + "\n"),
+        ("azure_disk_id", AZ.replace("Microsoft.Compute", "Microsoft.Storage")),
+        ("azure_disk_id", AZ.replace("/disks/", "/snapshots/")),  # right shape, wrong type
+        ("azure_vm_id", AZ),
+        ("aws_region", "us-east-\u0661"),  # an Arabic-Indic digit is not \\d here
+        ("ebs_volume", "vol-0a1b2c3d4e5f6071\u0668"),
+        ("azure_disk_id", AZ + "\n"),
     ],
 )
 def test_malicious_or_malformed_identifiers_are_blocked(kind, value):

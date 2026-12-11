@@ -1,6 +1,7 @@
 """RuleContext, CostIndex, and thresholds (design sections 8.1, 8.3, 8.4)."""
 
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -10,12 +11,15 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.ingest.keys import elastic_ip_key
 from app.ingest.records import ResourceRecord
 from app.models import CostLineItem
 
 
 @dataclass(frozen=True)
 class RuleThresholds:
+    """Rule thresholds and disabled rules (design 8.3), with the CCO_* defaults."""
+
     billing_window_days: int = 30
     ec2_idle_cpu_avg_pct: float = 5
     ec2_idle_cpu_max_pct: float = 15
@@ -29,6 +33,7 @@ class RuleThresholds:
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "RuleThresholds":
+        """The thresholds the server is configured with."""
         return cls(
             billing_window_days=settings.billing_window_days,
             ec2_idle_cpu_avg_pct=settings.rule_ec2_idle_cpu_avg_pct,
@@ -54,6 +59,8 @@ class RuleThresholds:
 
 @dataclass(frozen=True)
 class CostEntry:
+    """Billed usage of one resource and usage type in the window, summed over its rows."""
+
     account_id: str
     region: str | None
     resource_key: str
@@ -78,6 +85,12 @@ class CostIndex:
 
     @classmethod
     def build(cls, session: Session, window_days: int) -> "CostIndex":
+        """Sum usage rows that overlap each account's billing window.
+
+        The window ends at the latest usage_end in the account's data, not today. A row
+        that starts before the window but ends inside it counts whole, so a monthly row
+        counts as a month (design 8.4).
+        """
         latest = session.execute(
             select(CostLineItem.account_id, func.max(CostLineItem.usage_end))
             .where(CostLineItem.charge_type == "usage")
@@ -85,7 +98,6 @@ class CostIndex:
         ).all()
         entries: list[CostEntry] = []
         for account_id, last_end in latest:
-            # The window ends at the latest usage_end in this account's data, not today.
             start = last_end - timedelta(days=window_days)
             rows = session.execute(
                 select(
@@ -101,7 +113,7 @@ class CostIndex:
                     CostLineItem.account_id == account_id,
                     CostLineItem.charge_type == "usage",
                     CostLineItem.resource_key.is_not(None),
-                    CostLineItem.usage_start >= start,
+                    CostLineItem.usage_end > start,
                 )
                 .group_by(CostLineItem.region, CostLineItem.resource_key, CostLineItem.usage_type)
             ).all()
@@ -121,6 +133,7 @@ class CostIndex:
         return cls(window_days=window_days, entries=entries)
 
     def for_keys(self, account_id: str, keys: list[str]) -> list[CostEntry]:
+        """Every entry of these resource keys in one account."""
         found: list[CostEntry] = []
         for key in dict.fromkeys(keys):
             found.extend(self._by_key.get((account_id, key), []))
@@ -141,6 +154,8 @@ def _utc(value: datetime) -> datetime:
 
 @dataclass
 class RuleContext:
+    """Everything a rule reads: live resources by type, known keys, costs, now, thresholds."""
+
     resources_by_type: dict[str, list[ResourceRecord]]  # excludes gone=True
     known_keys: set[str]  # keys of all resource rows (gone too), plus Elastic IP alternates
     costs: CostIndex
@@ -148,4 +163,15 @@ class RuleContext:
     thresholds: RuleThresholds = field(default_factory=RuleThresholds)
 
     def resources(self, resource_type: str) -> list[ResourceRecord]:
+        """Live resources of one type."""
         return self.resources_by_type.get(resource_type, [])
+
+
+def eip_alternate_keys(resources: Iterable[ResourceRecord]) -> set[str]:
+    """The `ip:<address>` keys under which billing may name these Elastic IPs (assumption A2)."""
+    return {
+        key
+        for r in resources
+        if r.resource_type == "elastic_ip"
+        and (key := elastic_ip_key(r.attributes.get("public_ip")))
+    }

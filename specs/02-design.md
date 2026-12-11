@@ -1005,6 +1005,10 @@ class Rule(Protocol):
     title: str
     description: str
     needs: Literal["inventory", "billing", "either"]
+    category: Category
+    confidence: Confidence
+    recommended_action: str
+    thresholds: tuple[str, ...]        # thresholds shown with this rule in GET /rules
     def evaluate(self, ctx: RuleContext) -> Iterable[FindingDraft]: ...
 
 @dataclass
@@ -1014,7 +1018,12 @@ class RuleContext:
     costs: CostIndex                                     # see section 8.4
     now: datetime                                        # injectable clock; tests pin it
     thresholds: RuleThresholds
+    def resources(self, resource_type: str) -> list[ResourceRecord]: ...
 ```
+
+Two helpers in `rules/base.py` build drafts so each rule states only what differs. `draft_from(rule, resource, title=..., evidence=..., estimate_inputs=...)` copies the rule's fixed fields and the resource's identity. `billing_draft(...)` does the same for a finding built from cost rows alone.
+
+Rules compare ages as `timedelta` values, not whole days, so a snapshot 20 minutes old is older than a threshold of 0 days.
 
 `registry.py` holds the list of rule instances. A rule is enabled unless `CCO_RULES_DISABLED` lists its ID.
 
@@ -1053,11 +1062,11 @@ flowchart LR
     I["ec2_instance"] -->|"running, CPU average below 5 percent, CPU maximum below 15 percent, 7 or more days of data"| R3["AWS-EC2-IDLE"]
     I -->|"stopped for more than 30 days"| R4["AWS-EC2-STOPPED"]
     S["ebs_snapshot"] -->|"older than 90 days, source volume gone, no AMI uses it"| R5["AWS-SNAPSHOT-ORPHANED"]
-    L["load_balancer"] -->|"no healthy targets"| R6["AWS-ELB-IDLE"]
+    L["load_balancer"] -->|"application or network type, no healthy targets"| R6["AWS-ELB-IDLE"]
   end
   subgraph AWSBILL["AWS rules that read billing only"]
     B1["usage type contains IdleAddress"] --> R2
-    B2["load balancer hours billed, LCU sum below 1"] --> R6
+    B2["app/ or net/ load balancer hours billed, LCU sum below 1"] --> R6
     B3["NAT gateway hours billed, under 1 GB processed"] --> R7["AWS-NAT-IDLE"]
   end
   subgraph AZINV["Azure rules that read inventory"]
@@ -1079,22 +1088,26 @@ class EbsUnattachedRule:
     resource_type = "ebs_volume"
     title = "Unattached EBS volume"
     description = "An EBS volume that no instance uses. AWS bills it every hour."
-    needs = "inventory"
+    needs: Needs = "inventory"
+    category: Category = "unattached_storage"
+    confidence: Confidence = "high"
+    recommended_action = "Snapshot, then delete the volume"
+    thresholds: tuple[str, ...] = ()
 
     def evaluate(self, ctx: RuleContext) -> Iterable[FindingDraft]:
-        for r in ctx.resources_by_type.get("ebs_volume", []):
+        for r in ctx.resources("ebs_volume"):
             if r.state != "available":
                 continue
             volume_type = r.attributes.get("volume_type", "gp3")
-            yield FindingDraft(
-                rule_id=self.id, provider="aws", account_id=r.account_id, region=r.region,
-                resource_key=r.resource_key, resource_id=r.resource_id,
-                resource_type=r.resource_type, resource_name=r.name,
+            yield draft_from(
+                self,
+                r,
                 title=f"Unattached {volume_type} volume, {r.size_gb} GB",
-                category="unattached_storage", confidence="high",
-                evidence=[Evidence("State", r.state), Evidence("Size", f"{r.size_gb} GB"),
-                          Evidence("Volume type", volume_type)],
-                recommended_action="Snapshot, then delete the volume",
+                evidence=[
+                    Evidence("State", r.state),
+                    Evidence("Size", f"{r.size_gb} GB"),
+                    Evidence("Volume type", volume_type),
+                ],
                 estimate_inputs={"volume_type": volume_type, "size_gb": r.size_gb},
             )
 ```
@@ -1135,7 +1148,7 @@ sequenceDiagram
   end
   A->>DB: BEGIN, INSERT analysis_run (status running)
   A->>DB: SELECT resource WHERE gone = false
-  A->>DB: SELECT account_id, region, resource_key, usage_type, SUM(cost), SUM(quantity), MIN(usage_start), MAX(usage_end) FROM cost_line_item WHERE charge_type = usage AND usage_start in window GROUP BY the first four
+  A->>DB: SELECT account_id, region, resource_key, usage_type, SUM(cost), SUM(quantity), MIN(usage_start), MAX(usage_end) FROM cost_line_item WHERE charge_type = usage AND usage_end after the window start GROUP BY the first four
   DB-->>A: Resources and cost aggregates
   A->>E: evaluate_all(RuleContext)
   E-->>A: FindingDraft list, one per fingerprint
@@ -1222,10 +1235,11 @@ CPU for `AWS-EC2-IDLE` comes from `GetMetricData` with period 3600 and statistic
 
 ### 8.4 Cost attribution
 
-1. Look up billed `usage` cost for the finding's `resource_key` (and its alternate key for Elastic IPs) within the billing window: the `CCO_BILLING_WINDOW_DAYS` days that end at the latest `usage_end` in that account's data, not at today's date. `CostIndex` holds total cost, total quantity, first `usage_start`, and last `usage_end` per account, region, `resource_key`, and `usage_type`.
+1. Look up billed `usage` cost for the finding's `resource_key` (and its alternate key for Elastic IPs) within the billing window: the `CCO_BILLING_WINDOW_DAYS` days that end at the latest `usage_end` in that account's data, not at today's date. A row counts when it overlaps the window (its `usage_end` is after the window start), so a monthly row that started before the window still counts in full. `CostIndex` holds total cost, total quantity, first `usage_start`, and last `usage_end` per account, region, `resource_key`, and `usage_type`.
 2. If cost exists, `monthly_cost = cost * 30 / days_covered`, where `days_covered` is the number of days from the first `usage_start` to the last `usage_end`, capped at the window. A monthly billing row counts as a month, not one day. `cost_source = "billing"`. Compute with `Decimal` and round the result to cents, half up.
 3. Otherwise, call the estimator for the resource type with `estimate_inputs`. `cost_source = "estimate"`. If no estimator applies (for example, an unknown instance type), `monthly_cost = 0.00` and `cost_source = "unknown"`.
-4. For `AWS-EC2-STOPPED`, the cost is that of the attached volumes not in `kept_volume_ids`, because a stopped instance has no compute charge and kept volumes survive termination.
+4. For `AWS-EC2-STOPPED`, the cost is that of the attached volumes not in `kept_volume_ids`, because a stopped instance has no compute charge and kept volumes survive termination. If inventory does not describe one of those volumes and billing has no rows for them, the cost is `unknown`, because a partial estimate would understate it.
+5. The `Cost basis` evidence shows `days_covered` rounded to 0.1 days, or to 0.01 days under one day, so a 36-hour row reads `1.5 days`.
 
 #### Cost attribution flow
 

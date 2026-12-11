@@ -93,6 +93,7 @@ def _block(finding: Finding, remediation: RemediationOut) -> list[str]:
 
 
 def render(items: list[tuple[Finding, RemediationOut]], generated_at: datetime) -> str:
+    """One bash script for these findings (design 18.7): dry run unless run with --apply."""
     savings = sum((Decimal(f.monthly_cost) for f, r in items if not r.blocked), Decimal("0"))
     parts = [
         HEADER.format(
