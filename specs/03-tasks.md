@@ -233,9 +233,10 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 
 ## M10. Teardown and submission (P0)
 
-- [ ] **T10.1** Run `scripts/teardown.sh`, then `scripts/verify_teardown.sh`. Save the output with the date to `docs/teardown-report.md`.
+- [x] **T10.1** Run `scripts/teardown.sh`, then `scripts/verify_teardown.sh`. Save the output with the date to `docs/teardown-report.md`.
   * Refs: R9.4
   * Done when: the verify script exits 0.
+  * Note (2026-12-11): T10.1 ran right after the M8 evidence and before M9, as runbook section 8 asks, so nothing kept running while the docs were written. The verify script printed `CLEAN`. See `docs/teardown-report.md`.
 - [ ] **T10.2** The human closes the AWS project and then its management account in AWS Settings, and saves the closure confirmations. The agent adds the confirmation (no personal data) to `docs/teardown-report.md` and drafts `docs/submission.md`.
   * Done when: `docs/submission.md` lists the Tagle Tag summary, the repository link, the `prompts.md` link, the deck links, and the teardown confirmation.
 
