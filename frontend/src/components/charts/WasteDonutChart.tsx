@@ -9,10 +9,12 @@ import { MAX_SERIES, seriesColor } from './palette'
 export function WasteDonutChart({ items }: { items: BreakdownItem[] }) {
   if (items.length === 0) return <NoOpenWaste />
   const data = foldBreakdown(items, MAX_SERIES)
+  // Padding separates slices; a single full ring would show it as a gap.
+  const paddingAngle = data.length > 1 ? 2 : 0
   return (
     <ResponsiveContainer width="100%" height={260}>
       <PieChart>
-        <Pie data={data} dataKey="value" nameKey="name" innerRadius={60} outerRadius={95} paddingAngle={2}>
+        <Pie data={data} dataKey="value" nameKey="name" innerRadius={60} outerRadius={95} paddingAngle={paddingAngle}>
           {data.map((entry, index) => (
             <Cell key={entry.name} fill={seriesColor(index)} />
           ))}

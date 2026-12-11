@@ -4,7 +4,7 @@ BACKEND := backend
 FRONTEND := frontend
 UV_RUN := uv run --project $(BACKEND)
 
-.PHONY: install dev test lint fmt samples gen-api docker-up smoke
+.PHONY: install dev test lint fmt samples gen-api docker-up smoke deploy verify-teardown
 
 ## Install backend and dashboard dependencies
 install:
@@ -35,7 +35,6 @@ fmt:
 
 ## Regenerate samples/
 samples:
-	@test -f scripts/generate_samples.py || { echo "samples: arrives in task T1.3"; exit 1; }
 	$(UV_RUN) python scripts/generate_samples.py
 
 ## Export docs/openapi.json and regenerate frontend/src/api/schema.d.ts
@@ -47,10 +46,16 @@ gen-api:
 
 ## Start the app and PostgreSQL with Docker Compose
 docker-up:
-	@test -f docker-compose.yml || { echo "docker-up: arrives in task T7.1"; exit 1; }
 	docker compose up --build -d
 
 ## Start the containers and check health, demo seed, and summary
 smoke:
-	@test -f scripts/smoke.sh || { echo "smoke: arrives in task T7.1"; exit 1; }
 	bash scripts/smoke.sh
+
+## Deploy to AWS with Terraform, reachable from your current IP only (runbook section 6)
+deploy:
+	bash scripts/deploy/deploy.sh
+
+## Check that no CCO resource is left in AWS (read-only)
+verify-teardown:
+	bash scripts/verify_teardown.sh
