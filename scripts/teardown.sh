@@ -54,8 +54,6 @@ elif [[ ! -f "$TF_DIR/terraform.tfstate" ]]; then
   echo "Terraform stack: no state file in $TF_DIR, nothing to destroy"
 else
   echo "Terraform stack"
-  # Terraform reads the same credentials as the CLI, whatever kind the profile uses.
-  eval "$(aws configure export-credentials --format env)"
   # Destroy needs a value for every variable; the operator CIDR does not matter here.
   terraform -chdir="$TF_DIR" destroy -auto-approve -input=false \
     -var "aws_region=$REGION" -var "operator_cidr=127.0.0.1/32" || failures=$((failures + 1))

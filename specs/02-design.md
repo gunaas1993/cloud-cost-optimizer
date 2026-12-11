@@ -1963,19 +1963,19 @@ Terraform resources (all tagged `project=cco`):
 | `data.aws_vpc` (default) and its subnets | No new network resources |
 | `aws_security_group` | Ingress TCP 80 from `var.operator_cidr`. Egress all. No port 22. |
 | `aws_iam_role` + `aws_iam_instance_profile` | Trust `ec2.amazonaws.com`. Attach `AmazonSSMManagedInstanceCore` and an inline policy from `policies/scanner-readonly.json`. |
-| `aws_instance` | `t3.small`, IMDSv2 required (`http_tokens = "required"`), 20 GB gp3 root volume encrypted, public IP, `user_data` from the template |
+| `aws_instance` | `t3.small` with standard CPU credits (no surplus charges), IMDSv2 required (`http_tokens = "required"`, hop limit 2 so the app container can reach the instance role), 20 GB gp3 root volume encrypted, public IP, `user_data` from the template. Terraform ignores later AMI releases, so a new Ubuntu image never replaces the running instance. |
 
 Scanner policy actions: `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeInstances`, `ec2:DescribeSnapshots`, `ec2:DescribeImages`, `ec2:DescribeNatGateways`, `elasticloadbalancing:DescribeLoadBalancers`, `elasticloadbalancing:DescribeTargetGroups`, `elasticloadbalancing:DescribeTargetHealth`, `cloudwatch:GetMetricData`, `sts:GetCallerIdentity`.
 
 `user_data` steps:
 
 1. Create a 2 GB swap file.
-2. Install Docker Engine and the Compose plugin from Ubuntu packages (`docker.io`, `docker-compose-v2`).
+2. Install Docker Engine with the Compose and Buildx plugins from Ubuntu packages (`docker.io`, `docker-compose-v2`, `docker-buildx`). Compose needs Buildx to build the image.
 3. Clone the public GitHub repository at `var.git_ref`.
 4. Write `.env` with a random PostgreSQL password from `openssl rand -hex 24`, `CCO_DEMO_MODE=true`, the demo thresholds from assumption A4, and `CCO_SCAN_REGIONS=eu-north-1`.
 5. Run `docker compose up -d --build`.
 
-The instance builds the image itself, so no container registry is needed. To redeploy, run `scripts/deploy/redeploy.sh`, which uses `aws ssm send-command` to pull and rebuild. Alternatively, run `terraform apply -replace=aws_instance.app`.
+`scripts/deploy/deploy.sh` runs `terraform init` and `terraform apply` with the operator's current IP as a /32, then waits for `/healthz`. The AWS provider reads the `cco` login profile directly. The instance builds the image itself, so no container registry is needed. To redeploy, run `scripts/deploy/redeploy.sh`, which uses `aws ssm send-command` to fetch the newest commit and rebuild. Alternatively, run `terraform apply -replace=aws_instance.app`.
 
 Outputs: `app_url`, `instance_id`, `public_ip`.
 
@@ -2000,7 +2000,7 @@ sequenceDiagram
   AWS-->>TF: instance_id, public_ip
   TF-->>O: app_url
   AWS->>EC2: Boot and run user_data
-  EC2->>EC2: Create swap, install docker.io and docker-compose-v2
+  EC2->>EC2: Create swap, install docker.io, docker-compose-v2, and docker-buildx
   EC2->>GH: git clone at git_ref
   EC2->>EC2: Write .env (random DB password, demo thresholds, CCO_SCAN_REGIONS=eu-north-1)
   EC2->>EC2: docker compose up -d --build (postgres starts, the app runs alembic upgrade head)

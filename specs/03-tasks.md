@@ -195,7 +195,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
   * Refs: R9.4
   * Done when: `bash -n` passes for both. The verify script runs against the empty account and reports clean.
   * Note (2026-12-11): the project's service control policy denies every call in `us-east-1`, so nothing can exist there. The verify script reports those denials as clean, and fails on any other error. It also checks AMIs owned by the project, and prints only AWS error codes, never messages, because messages name the account.
-- [ ] **T7.3** Write the Terraform in `infra/terraform/` as described in D13, plus `scripts/deploy/redeploy.sh`. Add `terraform fmt -check` and `terraform validate` to CI.
+- [x] **T7.3** Write the Terraform in `infra/terraform/` as described in D13, plus `scripts/deploy/redeploy.sh`. Add `terraform fmt -check` and `terraform validate` to CI.
   * Refs: R9.3, N2
   * Done when: `terraform validate` passes and `terraform plan` shows only the expected resources.
 - [ ] **T7.4** Deploy. The human confirms `aws sts get-caller-identity --profile cco` works. The agent runs `terraform apply` in `eu-north-1` with `operator_cidr` set to the human's current IP, then waits for `/healthz` on the output URL.

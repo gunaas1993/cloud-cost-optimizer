@@ -63,6 +63,12 @@ Use the personal GitHub account that should own the public repository.
 ## 6. Deploy (Agent, milestone M7)
 
 ```bash
+AWS_PROFILE=cco scripts/deploy/deploy.sh
+```
+
+The script runs the equivalent of:
+
+```bash
 export AWS_PROFILE=cco
 cd infra/terraform
 terraform init
@@ -73,7 +79,7 @@ terraform apply \
   -var "git_ref=main"
 ```
 
-Then wait until `curl http://<public_ip>/healthz` returns `ok`. The first boot takes about 5 minutes because the instance builds the image.
+Then it waits until `curl http://<public_ip>/healthz` returns `ok`. The first boot takes about 5 minutes because the instance builds the image. To ship a new commit without replacing the instance, run `scripts/deploy/redeploy.sh`.
 
 If your IP address changes (for example, a different network), run `terraform apply` again with the new `operator_cidr`.
 
