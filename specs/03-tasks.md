@@ -226,7 +226,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
   * Done when: every Mermaid diagram renders on GitHub, and each solution sequence matches the endpoint, service, and table names in the code.
 - [x] **T9.3** Write the deck in `docs/deck/deck.md` with Marp, following the outline in `05-execution-playbook.md`. Export `deck.pptx` and `deck.pdf` with `npx @marp-team/marp-cli`.
   * Done when: both exports open, and every slide is readable at 16:9.
-- [ ] **T9.4** Review `prompts.md`: Session 0 is present, every build prompt is present, and a summary at the top states the prompt count, total elapsed time, and the time the MVP was reached.
+- [x] **T9.4** Review `prompts.md`: Session 0 is present, every build prompt is present, and a summary at the top states the prompt count, total elapsed time, and the time the MVP was reached.
   * Done when: the count matches the number of human prompts in the build session.
 
 **Checkpoint M9:** push. CI is green.
@@ -239,6 +239,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
   * Note (2026-12-11): T10.1 ran right after the M8 evidence and before M9, as runbook section 8 asks, so nothing kept running while the docs were written. The verify script printed `CLEAN`. See `docs/teardown-report.md`.
 - [ ] **T10.2** The human closes the AWS project and then its management account in AWS Settings, and saves the closure confirmations. The agent adds the confirmation (no personal data) to `docs/teardown-report.md` and drafts `docs/submission.md`.
   * Done when: `docs/submission.md` lists the Tagle Tag summary, the repository link, the `prompts.md` link, the deck links, and the teardown confirmation.
+  * Status (2026-12-11): `docs/submission.md` is drafted with every link. It waits for the Tagle Tag summary and the closure dates, which only the human can provide.
 
 **Checkpoint M10:** final push. Make sure the repository is public. Stop the clock.
 

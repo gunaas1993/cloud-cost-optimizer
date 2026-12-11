@@ -4,7 +4,17 @@ Every prompt the human sent to Claude Code for this project, verbatim and in ord
 The `UserPromptSubmit` hook in `.claude/hooks/log_prompt.py` appends each build prompt.
 Strings that look like AWS credentials are replaced with `[REDACTED ...]`.
 
-<!-- Task T9.4 adds a summary here: prompt count, total elapsed time, and when the MVP was reached. -->
+## Summary
+
+Reviewed in task T9.4 on 2026-12-11. Session 0 is present, and every build prompt is logged in order. Built-in commands such as `/compact` are not prompts; the hook does not see them in the build session.
+
+| Item | Value |
+|---|---|
+| Session 0 (planning) | 15 entries: 12 prompts (2 of them answers to the agent's questions) and 3 built-in commands |
+| Session 1 (build) | 7 prompts (prompt 7 holds answers to the agent's questions), plus 1 audit note written by the agent |
+| MVP reached | Elapsed 1:03, at 2026-12-11 00:10 +0100: milestones M0 to M5 done, the dashboard running on demo data |
+| Elapsed so far | 3h 18m at 2026-12-11 13:47 +0100. The timer was paused overnight, from 01:29 to 12:58. |
+| Total elapsed | Recorded here when the timer stops (playbook prompt 14) |
 
 ## Session 0: planning
 
