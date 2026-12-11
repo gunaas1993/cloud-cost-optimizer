@@ -26,6 +26,7 @@ The human never edits any file in this repository. You write and fix everything.
 * Get the value by running `python3 .claude/hooks/elapsed.py` as your last command in the turn.
 * If elapsed time passes a cut point in `specs/03-tasks.md`, say so and apply the cut rule.
 * The hook starts the timer on the first build prompt and stores it in `.claude/timer.json`. Commit that file so a resumed session keeps the same timer. When the human asks to stop the timer (playbook prompt 14), run `python3 .claude/hooks/elapsed.py --stop`.
+* When the human ends a day's session, run `python3 .claude/hooks/elapsed.py --pause` and commit `.claude/timer.json`. Paused time does not count. The next prompt the hook logs resumes the timer; if the hook did not run, run `python3 .claude/hooks/elapsed.py --resume` first.
 
 ## How to work
 

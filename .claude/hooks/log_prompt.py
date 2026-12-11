@@ -2,7 +2,8 @@
 """UserPromptSubmit hook: append each human prompt to prompts.md.
 
 Each entry gets a number, a local timestamp, and the elapsed build time. The first
-prompt it logs starts the build timer. Strings that look like AWS credentials are
+prompt it logs starts the build timer, and a prompt that arrives while the timer is
+paused resumes it. Strings that look like AWS credentials are
 redacted before anything is written. The hook never blocks a prompt: on any error it
 tells the agent to append the prompt itself (CLAUDE.md, "Audit log").
 """
@@ -14,7 +15,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from elapsed import ROOT, elapsed_minutes, format_elapsed, now, start_timer_if_needed  # noqa: E402
+from elapsed import (  # noqa: E402
+    ROOT,
+    elapsed_minutes,
+    format_elapsed,
+    now,
+    resume_timer,
+    start_timer_if_needed,
+)
 
 PROMPTS_FILE = ROOT / "prompts.md"
 BUILD_HEADING = "## Session 1: build"
@@ -60,9 +68,13 @@ def next_number(log: str) -> int:
     return max(numbers, default=0) + 1
 
 
-def append_entry(prompt: str) -> tuple[int, str, bool]:
+def append_entry(prompt: str) -> tuple[int, str, str]:
+    """Append the prompt to prompts.md. Returns its number, the elapsed time, and a timer note."""
     at = now()
     timer, started = start_timer_if_needed(at)
+    timer, resumed = resume_timer(at)
+    note = " The build timer started with this prompt." if started else ""
+    note += " The paused build timer resumed with this prompt." if resumed else ""
     elapsed = format_elapsed(elapsed_minutes(timer, at))
     log = PROMPTS_FILE.read_text(encoding="utf-8") if PROMPTS_FILE.exists() else HEADER
     number = next_number(log)
@@ -73,7 +85,7 @@ def append_entry(prompt: str) -> tuple[int, str, bool]:
         parts += [BUILD_HEADING, ""]
     parts += [f"### {number} · {stamp} · Elapsed {elapsed}", "", fenced(redact(prompt)), ""]
     PROMPTS_FILE.write_text("\n".join(parts), encoding="utf-8")
-    return number, elapsed, started
+    return number, elapsed, note
 
 
 def emit(context: str, system_message: str | None = None) -> None:
@@ -89,8 +101,7 @@ def main() -> int:
         prompt = str(payload.get("prompt") or "").strip("\n")
         if not prompt.strip():
             return 0
-        number, elapsed, started = append_entry(prompt)
-        note = " The build timer started with this prompt." if started else ""
+        number, elapsed, note = append_entry(prompt)
         emit(
             f"prompts.md: logged this prompt as entry {number}.{note} Elapsed Time: {elapsed}. "
             "End your response with the line printed by `python3 .claude/hooks/elapsed.py`."

@@ -1,4 +1,10 @@
 {
   "started_at": "2026-12-10T22:07:15+00:00",
-  "stopped_at": null
+  "stopped_at": null,
+  "pauses": [
+    {
+      "paused_at": "2026-12-11T00:29:08+00:00",
+      "resumed_at": null
+    }
+  ]
 }

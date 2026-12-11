@@ -71,7 +71,11 @@ Actual: <what happened>
 Output: <paste the error or log text>
 ```
 
-### Resume prompt (only if the session ends early)
+### Pausing overnight
+
+**Change on 2026-12-11:** the human paused the build after M6 and the code review, to resume the next day. The timer now supports this: `python3 .claude/hooks/elapsed.py --pause` freezes the elapsed time, and the next logged prompt resumes it (or run `--resume`). `.claude/timer.json` lists each pause, so the committed file keeps the full record. To pick up after a pause, use the resume prompt below.
+
+### Resume prompt (after a pause, or if the session ends early)
 
 If the build session crashes or you must start a new one, start the new session with:
 
