@@ -331,3 +331,9 @@ can you please format a nice linkedin message to Ahmed
 
 slightly more casual note
 ```
+
+### 17 · 2026-12-11 17:36 +0100 · Elapsed 5h 7m
+
+```text
+along with quiz results link - https://tagle.ai/quiz/result?g=75&a=44&c=44&r=100&i=75&s=79&next=%2Fassessment
+```
