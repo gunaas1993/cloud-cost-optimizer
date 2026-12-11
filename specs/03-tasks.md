@@ -211,7 +211,7 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T8.1** Write `scripts/demo/seed_waste.sh` and its cleanup by tag inside `teardown.sh`. The cleanup also covers the backup snapshots that remediation scripts create (`cco:backup-of`).
   * Refs: D14
   * Done when: the script creates the three demo resources with both tags.
-- [ ] **T8.2** Run the demo sequence in D14. Capture screenshots into `docs/screenshots/live-*.png`. Record the scan results and the script output in `docs/live-demo.md`.
+- [x] **T8.2** Run the demo sequence in D14. Capture screenshots into `docs/screenshots/live-*.png`. Record the scan results and the script output in `docs/live-demo.md`.
   * Refs: D14
   * Done when: the rescan shows the three demo findings as `resolved` and realized savings above 0.
 
