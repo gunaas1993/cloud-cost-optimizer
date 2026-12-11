@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { saveBlob } from '../lib/download'
@@ -208,6 +208,19 @@ describe('FindingsPage', () => {
     await userEvent.type(screen.getByLabelText('Min. monthly cost (USD)'), '20')
     await userEvent.tab()
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('min_cost=20'))
+  })
+
+  it('keeps both filters when two change in the same render', async () => {
+    mockFindings()
+    renderWithProviders(<FindingsPage />, { route: '/findings' })
+    const search = await screen.findByRole('searchbox')
+    await userEvent.type(search, 'old')
+    act(() => {
+      fireEvent.focusOut(search)
+      fireEvent.change(screen.getByLabelText('Provider'), { target: { value: 'aws' } })
+    })
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('q=old'))
+    expect(screen.getByTestId('location')).toHaveTextContent('provider=aws')
   })
 
   it('keeps at least one status checked', async () => {

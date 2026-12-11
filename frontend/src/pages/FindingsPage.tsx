@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { Finding } from '../api/client'
 import { useDownloadPlan, useFindings, useSummary } from '../api/queries'
@@ -43,7 +43,16 @@ export function FindingsPage() {
   const selected = selection.scope === selectionScope ? selection.ids : NO_SELECTION
   const select = (ids: Set<number>) => setSelection({ scope: selectionScope, ids })
 
-  const change = (key: string, value: string | string[] | undefined) => setParams(withFilter(params, key, value))
+  // Each change builds on the previous one, even before React renders again: a search box that commits
+  // on blur and a select changed in the same render must both stick. setParams(fn) gets the rendered params.
+  const latest = useRef(params)
+  useLayoutEffect(() => {
+    latest.current = params
+  }, [params])
+  const change = (key: string, value: string | string[] | undefined) => {
+    latest.current = withFilter(latest.current, key, value)
+    setParams(latest.current)
+  }
 
   function downloadScript() {
     download.mutate([...selected], { onSuccess: (blob) => saveBlob(blob, 'remediation-plan.sh') })
