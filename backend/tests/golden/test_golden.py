@@ -15,6 +15,7 @@ from app.demo import seed
 from app.main import create_app
 from app.models import Finding
 from app.services.analysis import AnalysisService
+from app.services.ingestion import IngestionService
 
 SAMPLES = Path(__file__).resolve().parents[3] / "samples"
 NOW = datetime(2026, 12, 11, 9, tzinfo=UTC)
@@ -85,6 +86,43 @@ def test_worked_example_finding_matches_design(seeded):
         {"label": "Volume type", "value": "gp3"},
         {"label": "Cost basis", "value": "8.00 USD billed over 30 days"},
     ]
+
+
+def after_fix_expectations():
+    """The fixed resource IDs and the totals from the "After the fix" section."""
+    text = (SAMPLES / "EXPECTED_FINDINGS.md").read_text()
+    block = text.split("<!-- after-fix:start -->")[1].split("<!-- after-fix:end -->")[0]
+    fixed = set(re.findall(r"^\| \S+ \| `([^`]+)` \|", block, re.MULTILINE))
+    totals = re.search(
+        r"(\d+) open findings, ([\d.]+) USD per month\*\* of waste, and \*\*([\d.]+) USD", text
+    )
+    return fixed, int(totals.group(1)), Decimal(totals.group(2)), Decimal(totals.group(3))
+
+
+def test_the_after_fix_inventory_resolves_the_fixed_findings(db_url):
+    engine = make_engine(db_url)
+    factory = make_sessionmaker(engine)
+    analysis = AnalysisService(factory, lambda: NOW)
+    with factory() as session:
+        seed(session, analysis, lambda: NOW, SAMPLES)
+    with factory() as session, (SAMPLES / "aws_inventory_after_fix.json").open("rb") as handle:
+        IngestionService(session, analysis, lambda: NOW, max_upload_mb=50).ingest(
+            handle, "aws_inventory_after_fix.json"
+        )
+    with factory() as session:
+        findings = session.scalars(select(Finding)).all()
+        run = analysis.list_runs(1, 1)[0][0]
+    engine.dispose()
+
+    fixed, open_count, waste, saved = after_fix_expectations()
+    resolved = {f.resource_id for f in findings if f.status == "resolved"}
+    assert len(fixed) == 4
+    assert resolved == fixed
+    assert all(f.status_reason == "remediated" for f in findings if f.status == "resolved")
+    assert run.findings_resolved == len(fixed)
+    assert run.findings_open == open_count
+    assert run.total_monthly_waste == waste
+    assert run.realized_monthly_savings == saved
 
 
 def test_seeding_twice_changes_nothing(db_url):

@@ -1110,10 +1110,38 @@ def write_azure_focus() -> None:
     )
 
 
+# The demo's "after the fix" step: the remediation script deleted these resources and
+# stopped the idle instance. Uploading the next inventory resolves their findings as
+# remediated, and their monthly cost counts as realized savings.
+FIXED_DELETED = ("vol-0a1b2c3d4e5f60718", "eipalloc-0a11b22c33d44e55f", "snap-0a1a2b3c4d5e6f701")
+FIXED_STOPPED = "i-0f1e2d3c4b5a69788"
+AFTER_FIX_COLLECTED_AT = "2026-12-11T08:30:00Z"
+
+
+def aws_resources_after_fix() -> list[dict]:
+    """The AWS inventory after the remediation script ran for the four fixed findings."""
+    after = []
+    for resource in aws_resources:
+        if resource["resource_id"] in FIXED_DELETED:
+            continue
+        if resource["resource_id"] == FIXED_STOPPED:
+            attributes = {**resource["attributes"], "stopped_since": AFTER_FIX_COLLECTED_AT}
+            resource = {**resource, "state": "stopped", "attributes": attributes}
+        after.append(resource)
+    return after
+
+
 def write_inventories() -> None:
-    for name, provider, account, resources in [
-        ("aws_inventory.json", "aws", AWS_ACCOUNT, aws_resources),
-        ("azure_inventory.json", "azure", AZ_SUB, azure_resources),
+    for name, provider, account, resources, collected_at in [
+        ("aws_inventory.json", "aws", AWS_ACCOUNT, aws_resources, COLLECTED_AT),
+        ("azure_inventory.json", "azure", AZ_SUB, azure_resources, COLLECTED_AT),
+        (
+            "aws_inventory_after_fix.json",
+            "aws",
+            AWS_ACCOUNT,
+            aws_resources_after_fix(),
+            AFTER_FIX_COLLECTED_AT,
+        ),
     ]:
         write_json(
             OUT / name,
@@ -1121,7 +1149,7 @@ def write_inventories() -> None:
                 "schema_version": "1.0",
                 "provider": provider,
                 "account_id": account,
-                "collected_at": COLLECTED_AT,
+                "collected_at": collected_at,
                 "resources": resources,
             },
         )
@@ -1197,7 +1225,29 @@ def write_expected() -> None:
     for e in expected:
         if e.note:
             lines.append(f"* `{e.resource_id}` ({e.rule_id}): {e.note}.")
+    fixed = [e for e in expected if e.resource_id in (*FIXED_DELETED, FIXED_STOPPED)]
+    saved = sum((expected_cost(e)[0] for e in fixed), Decimal(0))
     lines += [
+        "",
+        "## After the fix",
+        "",
+        "`aws_inventory_after_fix.json` is the AWS inventory after the remediation script ran",
+        "for four findings: it deleted three resources and stopped the idle instance. Upload",
+        "it after the demo seed. The golden test checks that these findings resolve as",
+        "`remediated` and that the others stay open:",
+        "",
+        "<!-- after-fix:start -->",
+        "| Rule | Resource ID | Monthly cost (USD) | Fix |",
+        "|---|---|---|---|",
+        *[
+            f"| {e.rule_id} | `{e.resource_id}` | {expected_cost(e)[0]} "
+            f"| {'stopped' if e.resource_id == FIXED_STOPPED else 'deleted'} |"
+            for e in fixed
+        ],
+        "<!-- after-fix:end -->",
+        "",
+        f"Result: **{len(expected) - len(fixed)} open findings, {total - saved} USD per month** "
+        f"of waste, and **{saved} USD per month** of realized savings.",
         "",
         "## Decoys: these must produce no finding",
         "",

@@ -43,6 +43,24 @@ Total: **19 findings, 416.48 USD per month** (4997.76 USD per year).
 * `i-0a9b8c7d6e5f40312` (AWS-EC2-STOPPED): priced from its attached volume.
 * `nat-0a1b2c3d4e5f67890` (AWS-NAT-IDLE): billing only: 0.2 GB processed.
 
+## After the fix
+
+`aws_inventory_after_fix.json` is the AWS inventory after the remediation script ran
+for four findings: it deleted three resources and stopped the idle instance. Upload
+it after the demo seed. The golden test checks that these findings resolve as
+`remediated` and that the others stay open:
+
+<!-- after-fix:start -->
+| Rule | Resource ID | Monthly cost (USD) | Fix |
+|---|---|---|---|
+| AWS-EBS-UNATTACHED | `vol-0a1b2c3d4e5f60718` | 8.00 | deleted |
+| AWS-EIP-IDLE | `eipalloc-0a11b22c33d44e55f` | 3.60 | deleted |
+| AWS-EC2-IDLE | `i-0f1e2d3c4b5a69788` | 138.24 | stopped |
+| AWS-SNAPSHOT-ORPHANED | `snap-0a1a2b3c4d5e6f701` | 5.00 | deleted |
+<!-- after-fix:end -->
+
+Result: **15 open findings, 261.64 USD per month** of waste, and **154.84 USD per month** of realized savings.
+
 ## Decoys: these must produce no finding
 
 * `i-0c3d4e5f607182930`: running m5.large, busy CPU
