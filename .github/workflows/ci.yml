@@ -138,4 +138,4 @@ jobs:
           terraform init -backend=false -input=false
           terraform validate
       - name: ShellCheck
-        run: shellcheck scripts/*.sh scripts/*/*.sh
+        run: shellcheck scripts/*.sh scripts/*/*.sh docs/deck/build.sh

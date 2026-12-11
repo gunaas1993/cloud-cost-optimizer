@@ -1,0 +1,31 @@
+sequenceDiagram
+  autonumber
+  actor U as FinOps analyst
+  participant UI as Dashboard (React)
+  participant API as ingestions router
+  participant IS as IngestionService
+  participant ING as ingest (detect, parsers, keys)
+  participant AS as AnalysisService
+  participant DB as Database
+  U->>UI: Drop aws_cur2_2026-11.csv.gz
+  UI->>API: POST /ingestions (multipart file)
+  API->>IS: ingest(file, filename, source_type none, force false)
+  IS->>IS: Size limit and SHA-256 check (413 or 409)
+  IS->>ING: detect(header row)
+  ING-->>IS: aws_cur2
+  IS->>DB: INSERT ingestion (pending)
+  loop Batches of 1,000 valid rows
+    IS->>ING: Parse rows, normalize resource keys
+    ING-->>IS: CostLineItem rows and row errors
+    IS->>DB: INSERT cost_line_item
+  end
+  IS->>DB: UPDATE ingestion (rows_ingested, rows_rejected, errors_sample, period, status)
+  IS->>DB: DELETE earlier cost rows in the new period, COMMIT
+  IS->>AS: run(trigger = ingestion), waiting up to 60 seconds for a running analysis
+  AS->>DB: INSERT analysis_run, upsert finding, resolve missing, UPDATE analysis_run
+  AS-->>IS: analysis_run_id
+  IS-->>API: IngestionOut
+  API-->>UI: 201 IngestionOut
+  UI->>UI: Show the result card, invalidate ingestions, summary, findings
+  UI-->>U: "N rows stored, M rejected" and error samples
+  Note over API,DB: Step-by-step detail with every error branch: section 7.5

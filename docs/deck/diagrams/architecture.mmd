@@ -1,0 +1,28 @@
+flowchart LR
+  subgraph Inputs
+    CUR[AWS CUR / FOCUS<br/>CSV, JSON, gzip]
+    AZ[Azure cost export<br/>CSV, JSON]
+    INV[Inventory JSON]
+    AWS[(Your AWS account<br/>read-only boto3)]
+  end
+  subgraph Backend[FastAPI service]
+    API[REST API /api/v1]
+    ING[Ingestion<br/>detect + parse + normalize]
+    SCAN[Live AWS scanner]
+    RULES[Rules engine]
+    COST[Cost attribution]
+    REM[Remediation generator]
+  end
+  DB[(PostgreSQL / SQLite)]
+  UI[React dashboard]
+
+  CUR --> API
+  AZ --> API
+  INV --> API
+  API --> ING --> DB
+  API --> SCAN
+  AWS --> SCAN --> DB
+  DB --> RULES --> COST --> DB
+  API --> REM
+  DB --> REM
+  UI -->|generated typed client| API

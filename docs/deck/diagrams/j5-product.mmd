@@ -1,0 +1,27 @@
+sequenceDiagram
+  autonumber
+  actor U as Platform engineer
+  participant UI as Dashboard
+  participant CCO as Cloud Cost Optimizer
+  participant T as Engineer's terminal
+  participant AWS as Your AWS project
+  U->>UI: Select 3 findings, click "Download script"
+  UI->>CCO: Create a remediation plan for 3 findings
+  CCO->>CCO: Build one bash script, dry run by default
+  CCO-->>UI: remediation-plan.sh
+  UI-->>U: File downloaded
+  U->>T: Run with DRY_RUN=1
+  T-->>U: Prints each command, changes nothing
+  U->>T: Run with DRY_RUN=0
+  loop Each finding
+    T->>U: Ask for confirmation
+    U->>T: y
+    T->>AWS: Back up, then delete or release (engineer's credentials)
+    AWS-->>T: Done
+  end
+  Note over CCO,AWS: CCO never runs these commands. Its role cannot change resources.
+  U->>UI: Start a new scan (journey J3)
+  UI->>CCO: Start AWS scan
+  CCO->>AWS: Read resources (read-only)
+  CCO->>CCO: The 3 resources are gone, so their findings resolve
+  UI-->>U: Findings show "resolved", realized savings go up

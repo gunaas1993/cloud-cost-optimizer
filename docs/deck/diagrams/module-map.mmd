@@ -1,0 +1,47 @@
+flowchart TB
+  subgraph API["1. API layer: app/api/v1 routers"]
+    direction LR
+    RI["ingestions<br/>/ingestions"]
+    RS["scans<br/>/scans"]
+    RA["analyses<br/>/analyses"]
+    RF["findings<br/>/findings"]
+    RP["remediation<br/>/remediation-plans"]
+    RQ["insights<br/>/summary, /costs/trend, /rules"]
+    RM["meta<br/>/meta, /demo/seed"]
+  end
+  subgraph SVC["2. Service layer: app/services and app/demo.py"]
+    direction LR
+    DM["demo.seed"]
+    SI["IngestionService"]
+    SS["ScanService"]
+    SA["AnalysisService"]
+    SF["FindingService"]
+    SQ["SummaryService"]
+    SR["services.resources<br/>upsert_resources, mark_unseen_gone"]
+  end
+  subgraph DOM["3. Domain layer (pure functions) and adapter"]
+    direction LR
+    ING["ingest: detect, parsers, inventory, keys"]
+    SCA["scanners.aws (boto3, read-only)"]
+    ENG["rules: registry and rules"]
+    PRI["pricing: cost attribution"]
+    REM["remediation: generator, validators, templates, script"]
+  end
+  RI --> SI
+  RM --> DM
+  DM --> SI
+  DM --> SA
+  RS --> SS
+  RA --> SA
+  RF --> SF
+  RP --> SF
+  RQ --> SQ
+  SI --> ING
+  SI --> SR
+  SI -->|"after each upload"| SA
+  SS --> SCA
+  SS --> SR
+  SS -->|"after each scan"| SA
+  SA --> ENG
+  SA --> PRI
+  SF --> REM
