@@ -1965,9 +1965,9 @@ sequenceDiagram
 
 ```mermaid
 flowchart TB
-  OP[Operator laptop<br/>your IP /32] -->|HTTP 80| SG
+  OP[Operator, or anyone<br/>with public_access] -->|HTTP 80<br/>Elastic IP DNS name| SG
   subgraph AWS[AWS eu-north-1, default VPC]
-    SG[Security group<br/>port 80 from operator only<br/>no SSH]
+    SG[Security group<br/>port 80 from the operator /32<br/>or everyone, no SSH]
     subgraph EC2[EC2 t3.small, Ubuntu 24.04]
       APP[cco container<br/>FastAPI + dashboard]
       PG[postgres:16 container<br/>named volume]
@@ -1988,9 +1988,10 @@ Terraform resources (all tagged `project=cco`):
 |---|---|
 | `data.aws_ssm_parameter` | Ubuntu 24.04 AMI ID from `/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id` |
 | `data.aws_vpc` (default) and its subnets | No new network resources |
-| `aws_security_group` | Ingress TCP 80 from `var.operator_cidr`. Egress all. No port 22. |
+| `aws_security_group` | Ingress TCP 80 from `var.operator_cidr`, or from `0.0.0.0/0` when `var.public_access` is true (the evaluation instance). Egress all. No port 22. |
 | `aws_iam_role` + `aws_iam_instance_profile` | Trust `ec2.amazonaws.com`. Attach `AmazonSSMManagedInstanceCore` and an inline policy from `policies/scanner-readonly.json`. |
 | `aws_instance` | `t3.small` with unlimited CPU credits (standard mode starts with no credits and would throttle the first-boot build to the 20% baseline; the surplus costs cents), IMDSv2 required (`http_tokens = "required"`, hop limit 2 so the app container can reach the instance role), 20 GB gp3 root volume encrypted, public IP, `user_data` from the template. Terraform ignores later AMI releases, so a new Ubuntu image never replaces the running instance. |
+| `aws_eip` | Associated with the instance, so the public DNS name in `app_url` survives a stop and start. It costs the same 0.005 USD per hour as the public IPv4 address it replaces. |
 
 Scanner policy actions: `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:DescribeInstances`, `ec2:DescribeSnapshots`, `ec2:DescribeImages`, `ec2:DescribeNatGateways`, `elasticloadbalancing:DescribeLoadBalancers`, `elasticloadbalancing:DescribeTargetGroups`, `elasticloadbalancing:DescribeTargetHealth`, `cloudwatch:GetMetricData`, `sts:GetCallerIdentity`.
 
@@ -1999,12 +2000,15 @@ Scanner policy actions: `ec2:DescribeVolumes`, `ec2:DescribeAddresses`, `ec2:Des
 1. Create a 2 GB swap file.
 2. Install Docker Engine with the Compose and Buildx plugins from Ubuntu packages (`docker.io`, `docker-compose-v2`, `docker-buildx`). Compose needs Buildx to build the image.
 3. Clone the public GitHub repository at `var.git_ref`.
-4. Write `.env` with a random PostgreSQL password from `openssl rand -hex 24`, `CCO_DEMO_MODE=true`, the demo thresholds from assumption A4, and `CCO_SCAN_REGIONS=eu-north-1`.
+4. Write `.env` with a random PostgreSQL password from `openssl rand -hex 24`, `CCO_DEMO_MODE=true`, `CCO_SCAN_REGIONS=eu-north-1`, and, when `var.live_demo_thresholds` is true (`LIVE_DEMO_THRESHOLDS=1` for `deploy.sh`), the loosened thresholds of assumption A4. The live demo needs them; the evaluation instance keeps the defaults.
 5. Run `docker compose up -d --build`.
+6. Wait for `/readyz`, then `POST /api/v1/demo/seed`, so the first visitor sees findings. If it fails, the dashboard starts empty and its Load demo data button does the same.
 
-`scripts/deploy/deploy.sh` runs `terraform init` and `terraform apply` with the operator's current IP as a /32, then waits for `/healthz`. The AWS provider reads the `cco` login profile directly. The instance builds the image itself, so no container registry is needed. To redeploy, run `scripts/deploy/redeploy.sh`, which uses `aws ssm send-command` to fetch the newest commit and rebuild. Alternatively, run `terraform apply -replace=aws_instance.app`. In this AWS project, Run Command returns `AccessDenied` for the operator's role (the project's managed policies), so the `-replace` path is the one that works here.
+`scripts/deploy/deploy.sh` runs `terraform init` and `terraform apply` with the operator's current IP as a /32, then waits for `/healthz`. With `PUBLIC_ACCESS=1` it sets `public_access=true` instead. The AWS provider reads the `cco` login profile directly. The instance builds the image itself, so no container registry is needed. To redeploy, run `scripts/deploy/redeploy.sh`, which uses `aws ssm send-command` to fetch the newest commit and rebuild. Alternatively, run `terraform apply -replace=aws_instance.app`. In this AWS project, Run Command returns `AccessDenied` for the operator's role (the project's managed policies), so the `-replace` path is the one that works here.
 
-Outputs: `app_url`, `instance_id`, `public_ip`.
+Outputs: `app_url` (`http://` and the Elastic IP's public DNS name), `instance_id`, `public_ip` (the Elastic IP).
+
+**Public evaluation instance.** Evaluators open the hosted URL, so on 2026-12-11 the human chose (prompt 12) to open port 80 to everyone and keep the live scan on. Anyone with the URL can then upload files (50 MB limit), load demo data, change finding statuses, and start a live scan. The scan uses the read-only instance role, so it can change nothing, but it shows the hosting project's account ID and resource list. CCO never runs remediation commands. The instance stays up until the evaluation ends, then runbook section 8 tears it down.
 
 Expected cost (us-east-1 list prices, eu-north-1 is similar): t3.small about 0.021 USD per hour, public IPv4 0.005 per hour, 20 GB gp3 about 0.002 per hour. Total about 0.03 USD per hour, paid from Free plan credits.
 
@@ -2025,14 +2029,14 @@ sequenceDiagram
   DS->>TF: terraform init, then terraform apply with aws_region, operator_cidr, git_repo_url, git_ref
   TF->>AWS: Read the SSM parameter for the Ubuntu 24.04 AMI, read the default VPC
   TF->>AWS: Create the IAM role, read-only inline policy, SSM core attachment, instance profile
-  TF->>AWS: Create the security group (port 80 from operator_cidr only, no port 22)
+  TF->>AWS: Create the security group (port 80 from operator_cidr, or everyone with public_access; no port 22)
   TF->>AWS: Run a t3.small instance (unlimited CPU credits, IMDSv2 required with hop limit 2, encrypted gp3, user_data)
   AWS-->>TF: instance_id, public_ip
   TF-->>DS: app_url
   AWS->>EC2: Boot and run user_data
   EC2->>EC2: Create swap, install docker.io, docker-compose-v2, and docker-buildx
   EC2->>GH: git clone at git_ref
-  EC2->>EC2: Write .env (random DB password, demo thresholds, CCO_SCAN_REGIONS=eu-north-1)
+  EC2->>EC2: Write .env (random DB password, CCO_SCAN_REGIONS=eu-north-1, A4 thresholds if live_demo_thresholds)
   EC2->>EC2: docker compose up -d --build (postgres starts, the app runs alembic upgrade head)
   loop Every 10 seconds, up to 15 minutes (about 5 in practice)
     DS->>EC2: curl app_url/healthz
@@ -2076,7 +2080,7 @@ sequenceDiagram
 | 1 GB gp3 volume, never attached | about 0.0001 USD per hour | `AWS-EBS-UNATTACHED` |
 | 1 Elastic IP, never associated | 0.005 USD per hour | `AWS-EIP-IDLE` |
 | Snapshot of a temporary 1 GB volume, then the volume is deleted | under 0.0001 USD per hour | `AWS-SNAPSHOT-ORPHANED` (with `CCO_RULE_SNAPSHOT_AGE_DAYS=0` on the instance) |
-| The CCO instance itself | Already running | `AWS-EC2-IDLE`, with the A4 demo thresholds (A4 loosens the CPU limits because the first boot builds the image) |
+| The CCO instance itself | Already running | `AWS-EC2-IDLE`, with the A4 demo thresholds (deploy with `LIVE_DEMO_THRESHOLDS=1`; A4 loosens the CPU limits because the first boot builds the image) |
 
 Demo sequence:
 

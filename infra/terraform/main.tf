@@ -89,6 +89,8 @@ resource "aws_instance" "app" {
     aws_region   = var.aws_region
     git_repo_url = var.git_repo_url
     git_ref      = var.git_ref
+
+    live_demo_thresholds = var.live_demo_thresholds
   })
 
   # IMDSv2 only. Hop limit 2 lets the app container reach the instance role credentials.

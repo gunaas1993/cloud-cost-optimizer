@@ -63,7 +63,8 @@ Use the personal GitHub account that should own the public repository.
 ## 6. Deploy (Agent, milestone M7)
 
 ```bash
-AWS_PROFILE=cco scripts/deploy/deploy.sh
+AWS_PROFILE=cco scripts/deploy/deploy.sh                  # open to your IP only
+PUBLIC_ACCESS=1 AWS_PROFILE=cco scripts/deploy/deploy.sh  # the evaluation instance, open to everyone
 ```
 
 The script runs the equivalent of:
@@ -76,14 +77,17 @@ terraform apply \
   -var "aws_region=eu-north-1" \
   -var "operator_cidr=$(curl -s https://checkip.amazonaws.com)/32" \
   -var "git_repo_url=https://github.com/<user>/cloud-cost-optimizer.git" \
-  -var "git_ref=main"
+  -var "git_ref=main" \
+  -var "public_access=false"   # true with PUBLIC_ACCESS=1
 ```
 
-Then it waits until `curl http://<public_ip>/healthz` returns `ok`. The first boot takes about 5 minutes because the instance builds the image. To ship a new commit without replacing the instance, run `scripts/deploy/redeploy.sh`.
+Then it waits until `curl <app_url>/healthz` returns `ok`. `app_url` is the Elastic IP's public DNS name, so it stays the same across a stop and start. The first boot takes about 5 minutes because the instance builds the image. To ship a new commit without replacing the instance, run `scripts/deploy/redeploy.sh`.
 
 If your IP address changes (for example, a different network), run `terraform apply` again with the new `operator_cidr`.
 
 ## 7. Live demo (Agent and Human, milestone M8)
+
+Deploy with `LIVE_DEMO_THRESHOLDS=1`, so the rules count minutes-old demo resources (assumption A4).
 
 1. **Agent:** run `scripts/demo/seed_waste.sh`.
 2. **Human:** open the dashboard, go to Data Sources, and start an AWS scan of `eu-north-1`.
@@ -95,7 +99,7 @@ If your IP address changes (for example, a different network), run `terraform ap
 
 ## 8. Teardown and closing the project (milestone M10)
 
-Do this right after the demo evidence is captured and before submitting.
+Do this when the evaluation ends. (Changed during the build, prompt 12: a public instance stays up for evaluators. The first teardown, right after the demo, is in `docs/teardown-report.md`.)
 
 1. **Agent:** `scripts/teardown.sh`. It deletes any resource tagged `cco:demo=true`, deletes the backup snapshots that the demo remediation script created (tagged `cco:backup-of`), and runs `terraform destroy`.
 2. **Agent:** `scripts/verify_teardown.sh`. It checks `eu-north-1` and `us-east-1`. It must print `CLEAN` and exit 0. Save the output to `docs/teardown-report.md`.
@@ -120,4 +124,5 @@ The rates are us-east-1 list prices. Rates in eu-north-1 are similar. Check the 
 | 20 GB gp3 root volume | about 0.08 USD per GB-month | 1 day | about 0.05 USD |
 | Demo Elastic IP | 0.005 USD per hour | about 1 hour | 0.01 USD |
 | Demo volume and snapshot | 1 GB each | about 1 hour | under 0.01 USD |
-| **Total** | | | **under 1 USD, paid from credits** |
+| **Total for the demo** | | | **under 1 USD, paid from credits** |
+| Public evaluation instance: t3.small, Elastic IP, 20 GB gp3 | about 0.03 USD per hour | until the evaluation ends | about 0.70 USD per day, 21 USD per 30 days, paid from credits |

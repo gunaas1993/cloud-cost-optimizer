@@ -4,15 +4,16 @@
 
 **Status: draft.** Two items wait for the human. Each is marked _pending_ below:
 - the Tagle Tag summary;
-- the closure of the AWS project and management account.
+- the teardown of the live dashboard and the closure of the AWS project and management account, after the evaluation.
 
 | Item | Link or value |
 |---|---|
 | Tagle Tag summary | _pending: the human pastes it in chat, and the agent adds it here and to the deck's title slide_ |
+| Live dashboard | [http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com](http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com): demo data loaded, uploads and the live AWS scan enabled. Runs until the evaluation ends. |
 | Public GitHub repository | https://github.com/gunaas1993/cloud-cost-optimizer |
 | Prompt log | [prompts.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/prompts.md): every prompt verbatim, with time and elapsed build time |
 | AI-generated deck | [deck.pdf](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/deck/deck.pdf), [deck.pptx](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/deck/deck.pptx), source [deck.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/deck/deck.md) |
-| Cloud teardown confirmation | [teardown-report.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/teardown-report.md): `verify_teardown.sh` printed `CLEAN` on 2026-12-11. The AWS project and management account closure is _pending_. |
+| Cloud teardown confirmation | [teardown-report.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/teardown-report.md): after the demo, `verify_teardown.sh` printed `CLEAN` on 2026-12-11. The live dashboard was then deployed for evaluators. Its teardown and the AWS project closure follow when the evaluation ends. |
 
 ## What was built
 
@@ -22,7 +23,7 @@
 * **Remediation:** CLI and SDK commands, plus a dry-run-by-default bash script.
 * **Dashboard:** React and TypeScript, using a client generated from the OpenAPI contract.
 * **Database:** SQLite by default, PostgreSQL 16 in Docker.
-* **Deploy:** Terraform deploys to one EC2 instance in `eu-north-1`, reachable from the operator's IP only. The instance uses a read-only role. Teardown and verify scripts exist.
+* **Deploy:** Terraform deploys to one EC2 instance in `eu-north-1`. It is reachable from the operator's IP only, or from everyone for the evaluation instance. The instance uses a read-only role. Teardown and verify scripts exist.
 
 ## Evidence
 

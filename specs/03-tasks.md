@@ -241,6 +241,11 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
   * Done when: `docs/submission.md` lists the Tagle Tag summary, the repository link, the `prompts.md` link, the deck links, and the teardown confirmation.
   * Status (2026-12-11): `docs/submission.md` is drafted with every link. It waits for the Tagle Tag summary and the closure dates, which only the human can provide.
 
+- [x] **T10.3** Deploy the public evaluation instance (added 2026-12-11, prompts 11 and 12): `PUBLIC_ACCESS=1 scripts/deploy/deploy.sh`, with the demo data loaded at first boot. Put the URL in the README, `docs/submission.md`, and the deck. Tear it down with T10.1's scripts when the evaluation ends, before T10.2.
+  * Refs: R9.3
+  * Done when: the URL answers from outside the operator's network, the overview shows the demo findings, and a live scan from the URL succeeds.
+  * Result (2026-12-11): http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com. `/healthz` returned 200 from check-host.net nodes in Hungary, Israel, and the US. The overview shows the documented 19 findings and 416.48 USD a month. A live scan from the URL succeeded with the instance role and found 3 resources (the instance, its volume, and its Elastic IP) and no new findings. The first deploy used the A4 thresholds, which also flagged 4 sample decoy instances (23 findings), so A4 became opt-in (`LIVE_DEMO_THRESHOLDS=1`) and the instance was replaced; the Elastic IP kept the URL.
+
 **Checkpoint M10:** final push. Make sure the repository is public. Stop the clock.
 
 ## Traceability
@@ -255,4 +260,4 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 | R6 API | T0.2, T1.6, T2.9, T4.1 to T4.5 |
 | R7 Dashboard | T0.3, T5.1 to T5.7 |
 | R8 Demo data | T1.3, T2.8, T4.3 |
-| R9 Deployment | T7.1 to T7.4, T10.1 |
+| R9 Deployment | T7.1 to T7.4, T10.1, T10.3 |

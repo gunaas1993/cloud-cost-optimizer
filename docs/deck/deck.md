@@ -32,7 +32,7 @@ style: |
 Andela 2026 New Hire Challenge
 Tagle Tag: <span class="placeholder">[Tagle Tag summary]</span>
 
-<span class="muted small">github.com/gunaas1993/cloud-cost-optimizer</span>
+<span class="muted small">Live: ec2-13-48-250-81.eu-north-1.compute.amazonaws.com<br/>github.com/gunaas1993/cloud-cost-optimizer</span>
 
 ---
 
@@ -300,8 +300,9 @@ Terraform deploy to `eu-north-1`, 3 tagged waste resources, scan from the dashbo
 | M8 live demo, then teardown | 6:10 | 2:44 |
 | M9 docs and deck, M10 submission | 7:05 | <span class="placeholder">[final]</span> |
 
-* **AWS spend:** about 11 minutes of resources, under 0.02 USD, paid from Free plan credits.
-* **Teardown verified:** `verify_teardown.sh` printed `CLEAN` for `eu-north-1`, `us-east-1`, and IAM.
+* **Demo AWS spend:** about 11 minutes of resources, under 0.02 USD, paid from Free plan credits.
+* **Demo teardown verified:** `verify_teardown.sh` printed `CLEAN` for `eu-north-1`, `us-east-1`, and IAM.
+* **Live for evaluators:** a public instance with the demo data, about 0.70 USD a day until the evaluation ends.
 * AWS project and management account closed: <span class="placeholder">[date]</span>.
 
 </div>

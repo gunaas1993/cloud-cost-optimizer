@@ -74,9 +74,13 @@ Every call in `us-east-1` is denied by an explicit deny in the project's service
 
 About 11 minutes of a t3.small with a public IPv4 address and a 20 GB gp3 volume, an Elastic IP for 6 minutes, and 1 GB volumes and snapshots for minutes. The estimate is under 0.02 USD, paid from the Free plan credits (design 13: about 0.03 USD per hour while deployed).
 
+## After T10.1: the evaluation instance
+
+On 2026-12-11 the human asked (prompts 11 and 12) for a hosted dashboard that evaluators can open by URL. `PUBLIC_ACCESS=1 scripts/deploy/deploy.sh` deployed it to http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com, open to everyone, with the live scan on. It costs about 0.70 USD a day from Free plan credits. When the evaluation ends, the agent runs `scripts/teardown.sh` and `scripts/verify_teardown.sh` again and adds the output here.
+
 ## T10.2: close the AWS project and management account
 
-**Pending: the human does this in AWS Settings** (runbook section 8, steps 3 to 5):
+**Pending until the evaluation ends: the human does this in AWS Settings** (runbook section 8, steps 3 to 5):
 
 1. In the Billing and Cost Management console, check that no running charges remain.
 2. Run `aws logout --profile cco`.

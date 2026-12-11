@@ -20,6 +20,12 @@ variable "public_access" {
   default     = false
 }
 
+variable "live_demo_thresholds" {
+  description = "Loosen the rule thresholds (assumption A4) for a live demo with minutes-old resources."
+  type        = bool
+  default     = false
+}
+
 variable "git_repo_url" {
   description = "Public Git repository the instance clones and builds."
   type        = string

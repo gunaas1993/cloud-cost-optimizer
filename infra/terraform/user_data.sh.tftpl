@@ -22,18 +22,21 @@ systemctl enable --now docker
 git clone --depth 1 --branch "${git_ref}" "${git_repo_url}" /opt/cco
 cd /opt/cco
 
-# 4. Settings: a random database password, demo mode, and the demo thresholds (assumption A4).
+# 4. Settings: a random database password and demo mode. live_demo_thresholds adds the
+#    loosened thresholds of assumption A4, which minutes-old demo resources need.
 umask 077
 cat > .env <<ENV
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 CCO_HTTP_PORT=80
 CCO_DEMO_MODE=true
 CCO_SCAN_REGIONS=${aws_region}
+%{ if live_demo_thresholds ~}
 CCO_RULE_EC2_IDLE_LOOKBACK_DAYS=1
 CCO_RULE_EC2_IDLE_MIN_DAYS=0
 CCO_RULE_EC2_IDLE_CPU_AVG_PCT=50
 CCO_RULE_EC2_IDLE_CPU_MAX_PCT=100
 CCO_RULE_SNAPSHOT_AGE_DAYS=0
+%{ endif ~}
 ENV
 
 # 5. Build and start. The app applies database migrations when it starts.

@@ -6,6 +6,7 @@
 # Usage: scripts/deploy/deploy.sh               asks before applying
 #        AUTO_APPROVE=1 scripts/deploy/deploy.sh   applies without asking
 #        PUBLIC_ACCESS=1 scripts/deploy/deploy.sh  opens port 80 to the internet
+#        LIVE_DEMO_THRESHOLDS=1 scripts/deploy/deploy.sh  loosened thresholds for the live demo
 # Optional: AWS_PROFILE (default cco), AWS_REGION (default eu-north-1), OPERATOR_CIDR,
 #           GIT_REPO_URL (default: this clone's origin), GIT_REF (default main).
 set -euo pipefail
@@ -20,6 +21,8 @@ GIT_REPO_URL="${GIT_REPO_URL:-$(git remote get-url origin | sed -E 's#^git@githu
 OPERATOR_CIDR="${OPERATOR_CIDR:-$(curl -fsS --max-time 10 https://checkip.amazonaws.com | tr -d '[:space:]')/32}"
 HEALTH_TIMEOUT_SECONDS="${HEALTH_TIMEOUT_SECONDS:-900}"
 PUBLIC_ACCESS="${PUBLIC_ACCESS:-0}"
+live_demo=false
+[[ "${LIVE_DEMO_THRESHOLDS:-0}" == "1" ]] && live_demo=true
 public=false
 audience="${OPERATOR_CIDR} only"
 if [[ "$PUBLIC_ACCESS" == "1" ]]; then
@@ -33,7 +36,8 @@ approve=()
 [[ "${AUTO_APPROVE:-0}" == "1" ]] && approve=(-auto-approve)
 terraform -chdir="$TF_DIR" apply -input=false ${approve[@]+"${approve[@]}"} \
   -var "aws_region=${REGION}" -var "operator_cidr=${OPERATOR_CIDR}" \
-  -var "git_repo_url=${GIT_REPO_URL}" -var "git_ref=${GIT_REF}" -var "public_access=${public}"
+  -var "git_repo_url=${GIT_REPO_URL}" -var "git_ref=${GIT_REF}" -var "public_access=${public}" \
+  -var "live_demo_thresholds=${live_demo}"
 
 url=$(terraform -chdir="$TF_DIR" output -raw app_url)
 echo "deploy: waiting up to ${HEALTH_TIMEOUT_SECONDS}s for ${url}/healthz (the first boot builds the image)"

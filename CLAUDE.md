@@ -56,7 +56,7 @@ The human never edits any file in this repository. You write and fix everything.
 | `make gen-api` | Exports `docs/openapi.json` and regenerates `frontend/src/api/schema.d.ts` |
 | `make docker-up` | Starts the app and PostgreSQL with Docker Compose |
 | `make smoke` | Starts the containers and checks health, demo seed, and summary |
-| `make deploy` | Runs `scripts/deploy/deploy.sh`: Terraform apply in `eu-north-1`, open to your current IP only, then waits for `/healthz` (changes AWS) |
+| `make deploy` | Runs `scripts/deploy/deploy.sh`: Terraform apply in `eu-north-1`, open to your current IP only (`PUBLIC_ACCESS=1` opens it to everyone), then waits for `/healthz` (changes AWS) |
 | `make verify-teardown` | Runs `scripts/verify_teardown.sh`: read-only check that no CCO resource is left |
 
 `scripts/teardown.sh` deletes every CCO resource. It is not a make target, so that it is never run by accident.

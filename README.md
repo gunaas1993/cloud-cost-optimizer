@@ -4,6 +4,8 @@
 
 CCO finds the cloud resources you pay for but do not use: unattached disks, idle IP addresses, orphaned snapshots, idle or long-stopped machines, and idle load balancers and NAT gateways. It reads AWS and Azure billing exports, resource inventories, and a read-only live AWS scan. It puts a monthly price on each finding and generates the commands to remove it. **It never runs those commands itself.**
 
+**Try it live:** [http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com](http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com). The demo data is already loaded. Upload your own files from [samples/](samples/), or start a live scan of the AWS project that hosts it. Plain HTTP; the instance runs until the evaluation ends.
+
 It works in four steps:
 
 1. **Ingest.** Upload AWS CUR (legacy or 2.0), FOCUS, or Azure cost exports, or an inventory file, or scan an AWS account read-only. Every source lands in one normalized schema.
@@ -189,11 +191,12 @@ CCO is built so that using it cannot damage a cloud account.
 
 ## Deploy and teardown on AWS
 
-The deploy is one t3.small instance in the default VPC of `eu-north-1`. Port 80 is open to your current IP only, there is no SSH, and the instance role can only read. The instance clones this repository and builds the image itself, so no registry is needed. It costs about 0.03 USD per hour.
+The deploy is one t3.small instance in the default VPC of `eu-north-1`, with an Elastic IP whose public DNS name is the URL. Port 80 is open to your current IP only, unless `PUBLIC_ACCESS=1` opens it to everyone, as for the evaluation instance above. There is no SSH, and the instance role can only read. First boot loads the demo data. The instance clones this repository and builds the image itself, so no registry is needed. It costs about 0.03 USD per hour.
 
 ```bash
 make deploy                                  # terraform apply with your IP as a /32, then waits for /healthz
-AWS_PROFILE=cco scripts/demo/seed_waste.sh   # optional: 3 tagged demo waste resources
+PUBLIC_ACCESS=1 make deploy                  # the same, open to everyone
+AWS_PROFILE=cco scripts/demo/seed_waste.sh   # optional: 3 tagged demo waste resources (deploy with LIVE_DEMO_THRESHOLDS=1)
 AWS_PROFILE=cco scripts/teardown.sh          # delete demo waste, backups, and the stack
 make verify-teardown                         # prints CLEAN and exits 0 when nothing is left
 ```

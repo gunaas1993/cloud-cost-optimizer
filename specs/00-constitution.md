@@ -41,10 +41,10 @@ These principles bind every task in `03-tasks.md`. If a task conflicts with a pr
 
 ## 6. Cost discipline
 
-1. Use only AWS Free plan eligible resources. The target total cloud spend for the whole challenge is under USD 2.
+1. Use only AWS Free plan eligible resources. The target total cloud spend for the build and demo is under USD 2. The public evaluation instance (prompt 12) adds about USD 0.70 a day from Free plan credits while evaluators need it.
 2. Terraform tags every cloud resource with `project=cco`. Demo waste resources also get `cco:demo=true`.
 3. A teardown script and a verification script exist before the first `terraform apply`.
-4. Delete all cloud resources, then close the AWS project and its management account, after the demo evidence is captured.
+4. Delete all cloud resources, then close the AWS project and its management account, after the demo evidence is captured and the evaluation ends. (Changed during the build, prompt 12: the evaluation instance stays up until evaluators are done.)
 5. Create every Regional resource in the project's selected Region, `eu-north-1`. The project blocks other Regions.
 
 ## 7. Keep it small

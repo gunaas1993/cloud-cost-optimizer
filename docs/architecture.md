@@ -91,7 +91,7 @@ Terms used in this document:
 | 8 | **Read-only IAM policy, checked by a test.** The instance role's scanner policy lists 11 actions, each a `Describe`, `Get`, or `List` call with no wildcard. `test_scanner_policy.py` fails if an action is not read-only, or if the policy and the scanner's real calls differ. | The constitution allows only read-only cloud permissions. A test keeps a later change from adding a write permission by accident. |
 | 9 | **One process, one Uvicorn worker, process locks.** Scans run as FastAPI background tasks. A `threading.Lock` keeps analysis runs, and scans, from overlapping. | No requirement needs a job queue or a second worker. A lock is the smallest thing that prevents two runs from upserting the same findings at once. |
 | 10 | **One EC2 instance that builds its own image.** Docker Compose runs the app and PostgreSQL on a single `t3.small`. There is no container registry, managed database, or managed container service. Terraform keeps its state locally. | Keep it small and inside the Free plan (target under USD 2 for the whole challenge). There is nothing extra to create and delete, such as a registry or a state bucket. |
-| 11 | **Default VPC, port 80 from the operator's /32 only, no SSH.** IMDSv2 is required, and the root volume is encrypted. | No network resources to create or delete. Only the operator can reach the dashboard. Shell access, if needed, goes through SSM Session Manager instead of an open port. |
+| 11 | **Default VPC, port 80 from the operator's /32 only, no SSH.** IMDSv2 is required, and the root volume is encrypted. The evaluation instance sets `public_access`, which opens port 80 to everyone (the human's choice, prompt 12). | No network resources to create or delete. By default only the operator can reach the dashboard. Shell access, if needed, goes through SSM Session Manager instead of an open port. |
 | 12 | **Tags, plus teardown and verify scripts written before the first apply.** Every resource is tagged `project=cco`, demo waste also `cco:demo=true`, and remediation backups `cco:backup-of`. | The constitution requires a tested way to delete everything before anything exists. The verify script proves the project is empty, read-only. |
 
 ## 3. Module map
@@ -1855,9 +1855,9 @@ CCO was deployed once, for the live demo, to the project's selected Region, `eu-
 
 ```mermaid
 flowchart TB
-  OP[Operator laptop<br/>your IP /32] -->|HTTP 80| SG
+  OP[Operator, or anyone<br/>with public_access] -->|HTTP 80<br/>Elastic IP DNS name| SG
   subgraph AWS[AWS eu-north-1, default VPC]
-    SG[Security group<br/>port 80 from operator only<br/>no SSH]
+    SG[Security group<br/>port 80 from the operator /32<br/>or everyone, no SSH]
     subgraph EC2[EC2 t3.small, Ubuntu 24.04]
       APP[cco container<br/>FastAPI + dashboard]
       PG[postgres:16 container<br/>named volume]
@@ -1876,17 +1876,18 @@ Terraform creates six resources, all tagged `project=cco`, and reads two:
 |---|---|
 | `data.aws_ssm_parameter` | Ubuntu 24.04 AMI ID from the public Canonical SSM parameter |
 | `data.aws_vpc` (default) and its subnets | No new network resources |
-| `aws_security_group` | Ingress TCP 80 from `var.operator_cidr` (a /32). Egress all. No port 22. |
+| `aws_security_group` | Ingress TCP 80 from `var.operator_cidr` (a /32), or from `0.0.0.0/0` when `var.public_access` is true. Egress all. No port 22. |
 | `aws_iam_role`, `aws_iam_role_policy`, `aws_iam_role_policy_attachment`, `aws_iam_instance_profile` | Trust `ec2.amazonaws.com`. Inline policy from `policies/scanner-readonly.json`, plus `AmazonSSMManagedInstanceCore`. |
 | `aws_instance` | `t3.small` with **unlimited CPU credits**: standard mode starts with no credits and throttled the first-boot image build to the 20% baseline; the surplus costs cents. **IMDSv2 required with hop limit 2**, so the app container can reach the instance role. 20 GB encrypted gp3 root volume, public IP. Terraform ignores later AMI releases, so a new Ubuntu image never replaces the running instance. |
+| `aws_eip` | An Elastic IP on the instance, so the public DNS name in `app_url` survives a stop and start. |
 
-The instance's `user_data` creates a 2 GB swap file, installs **`docker.io`, `docker-compose-v2`, and `docker-buildx`** from Ubuntu packages (Compose needs Buildx to build the image), clones the public repository, writes `.env` with a random PostgreSQL password, demo mode, and the loosened demo thresholds, and runs `docker compose up -d --build`. The app applies Alembic migrations when it starts.
+The instance's `user_data` creates a 2 GB swap file, installs **`docker.io`, `docker-compose-v2`, and `docker-buildx`** from Ubuntu packages (Compose needs Buildx to build the image), clones the public repository, writes `.env` with a random PostgreSQL password, demo mode, and (only with `live_demo_thresholds`) the loosened demo thresholds, runs `docker compose up -d --build`, and loads the demo data. The app applies Alembic migrations when it starts.
 
-Expected cost while deployed: about 0.03 USD per hour (t3.small, public IPv4, 20 GB gp3), paid from Free plan credits. The real deployment existed for about 11 minutes.
+Expected cost while deployed: about 0.03 USD per hour (t3.small, public IPv4, 20 GB gp3), paid from Free plan credits. The demo deployment existed for about 11 minutes. A second, public deployment for evaluators started on 2026-12-11 and runs until the evaluation ends, at about 0.70 USD a day. It loads the demo data at first boot.
 
 ### Deploy sequence
 
-`scripts/deploy/deploy.sh` (also `make deploy`) runs Terraform with the operator's current IP as a /32, then waits for `/healthz`. The first boot takes about 5 minutes because the instance builds the image itself.
+`scripts/deploy/deploy.sh` (also `make deploy`) runs Terraform with the operator's current IP as a /32, or open to everyone with `PUBLIC_ACCESS=1`, then waits for `/healthz`. The first boot takes about 5 minutes because the instance builds the image itself.
 
 ```mermaid
 sequenceDiagram
@@ -1902,14 +1903,14 @@ sequenceDiagram
   DS->>TF: terraform init, then terraform apply with aws_region, operator_cidr, git_repo_url, git_ref
   TF->>AWS: Read the SSM parameter for the Ubuntu 24.04 AMI, read the default VPC
   TF->>AWS: Create the IAM role, read-only inline policy, SSM core attachment, instance profile
-  TF->>AWS: Create the security group (port 80 from operator_cidr only, no port 22)
+  TF->>AWS: Create the security group (port 80 from operator_cidr, or everyone with public_access; no port 22)
   TF->>AWS: Run a t3.small instance (unlimited CPU credits, IMDSv2 required with hop limit 2, encrypted gp3, user_data)
   AWS-->>TF: instance_id, public_ip
   TF-->>DS: app_url
   AWS->>EC2: Boot and run user_data
   EC2->>EC2: Create swap, install docker.io, docker-compose-v2, and docker-buildx
   EC2->>GH: git clone at git_ref
-  EC2->>EC2: Write .env (random DB password, demo thresholds, CCO_SCAN_REGIONS=eu-north-1)
+  EC2->>EC2: Write .env (random DB password, CCO_SCAN_REGIONS=eu-north-1, A4 thresholds if live_demo_thresholds)
   EC2->>EC2: docker compose up -d --build (postgres starts, the app runs alembic upgrade head)
   loop Every 10 seconds, up to 15 minutes (about 5 in practice)
     DS->>EC2: curl app_url/healthz
