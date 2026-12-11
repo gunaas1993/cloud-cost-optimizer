@@ -323,3 +323,11 @@ Context capture: Is the agent able to capture all the key information from when 
 ```text
 Do I have a message that I can post to the evaluator? With the Yita Broto link? I hope you have pushed all the poor things to the Gitabrico. and the slides link and the video recording link. And the file, which has all the agent instructions, is a starting point.
 ```
+
+### 16 · 2026-12-11 17:36 +0100 · Elapsed 5h 7m
+
+```text
+can you please format a nice linkedin message to Ahmed 
+
+slightly more casual note
+```
