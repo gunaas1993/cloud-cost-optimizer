@@ -15,7 +15,7 @@ style: |
   .small { font-size: 18px; }
   .tiny { font-size: 15px; }
   .muted { color: #6b7280; }
-  video { display: block; margin: 0 auto; width: 92%; border-radius: 10px; box-shadow: 0 8px 24px rgba(15,42,74,.25); }
+  video { display: block; margin: 0 auto; width: 74%; border-radius: 10px; box-shadow: 0 8px 24px rgba(15,42,74,.25); }
   .links { font-size: 19px; line-height: 1.6; }
   section p:has(> img) { text-align: center; margin: 4px 0; }
   section.title { justify-content: center; }
