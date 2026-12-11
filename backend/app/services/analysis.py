@@ -17,6 +17,7 @@ from app.pricing import attribute_cost, money, severity
 from app.rules.base import FindingDraft
 from app.rules.context import CostIndex, RuleContext, RuleThresholds, eip_alternate_keys
 from app.rules.registry import evaluate_all
+from app.schemas import Trigger
 from app.services.pagination import page_of
 
 logger = logging.getLogger("cco.analysis")
@@ -49,7 +50,7 @@ class AnalysisService:
 
     def run(
         self,
-        trigger: str,
+        trigger: Trigger,
         ingestion_id: int | None = None,
         scan_id: int | None = None,
         *,
@@ -78,7 +79,7 @@ class AnalysisService:
             )
             return page_of(session, stmt, page, page_size)
 
-    def _run(self, trigger: str, ingestion_id: int | None, scan_id: int | None) -> AnalysisRun:
+    def _run(self, trigger: Trigger, ingestion_id: int | None, scan_id: int | None) -> AnalysisRun:
         started = self.clock()
         with self.session_factory() as session:
             try:

@@ -6,7 +6,14 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
 
+from app.ingest.records import Provider
 from app.pricing import money
+from app.rules.base import Category, Confidence, CostSource, Needs, Severity
+
+FindingStatus = Literal["open", "acknowledged", "suppressed", "resolved"]
+IngestionStatus = Literal["pending", "completed", "completed_with_errors", "failed"]
+RunStatus = Literal["running", "succeeded", "failed"]
+Trigger = Literal["manual", "ingestion", "scan", "demo"]
 
 # Money values are JSON strings with two decimals, so no float rounding reaches clients.
 # They round half up, like every other money value (design 8.4).
@@ -45,8 +52,8 @@ class IngestionOut(ORMModel):
     id: int
     filename: str
     source_type: str
-    provider: str | None
-    status: str
+    provider: Provider | None
+    status: IngestionStatus
     rows_total: int
     rows_ingested: int
     rows_rejected: int
@@ -62,10 +69,10 @@ class AnalysisRunOut(ORMModel):
     """One analysis run: what triggered it and how findings and waste changed."""
 
     id: int
-    trigger: str
+    trigger: Trigger
     ingestion_id: int | None
     scan_id: int | None
-    status: str
+    status: RunStatus
     error: str | None
     findings_new: int
     findings_resolved: int
@@ -104,20 +111,20 @@ class FindingOut(ORMModel):
     fingerprint: str
     rule_id: str
     rule_title: str = ""
-    category: str
-    provider: str
+    category: Category
+    provider: Provider
     account_id: str
     region: str | None
     resource_id: str
     resource_type: str
     resource_name: str | None
     title: str
-    status: str
+    status: FindingStatus
     status_reason: str | None
-    severity: str
-    confidence: str
+    severity: Severity
+    confidence: Confidence
     monthly_cost: Money
-    cost_source: str
+    cost_source: CostSource
     evidence: list[EvidenceOut]
     recommended_action: str
     first_seen_at: datetime
@@ -136,13 +143,13 @@ class RuleOut(BaseModel):
     """A detection rule with the thresholds in effect and its open findings."""
 
     id: str
-    provider: str
+    provider: Provider
     resource_type: str
     title: str
     description: str
-    category: str
-    needs: str
-    confidence: str
+    category: Category
+    needs: Needs
+    confidence: Confidence
     recommended_action: str
     thresholds: dict[str, Any]
     enabled: bool
@@ -248,7 +255,7 @@ class ScanOut(ORMModel):
     """A live AWS scan: its status, resource count, and error."""
 
     id: int
-    provider: str
+    provider: Literal["aws"]
     account_id: str | None
     regions: list[str]
     status: Literal["queued", "running", "succeeded", "failed"]

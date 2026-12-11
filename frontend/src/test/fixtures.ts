@@ -43,7 +43,7 @@ export const finding: Finding = {
   fingerprint: 'aws:111111111111:vol-0a1b2c3d4e5f60718:AWS-EBS-UNATTACHED',
   rule_id: 'AWS-EBS-UNATTACHED',
   rule_title: 'Unattached EBS volume',
-  category: 'orphaned_storage',
+  category: 'unattached_storage',
   provider: 'aws',
   account_id: '111111111111',
   region: 'us-east-1',
@@ -80,6 +80,7 @@ export const otherFinding: Finding = {
   monthly_cost: '32.41',
 }
 
+/** A single page holding all the items. */
 export function page<T>(items: T[]): Page<T> {
   return { items, total: items.length, page: 1, page_size: 25 }
 }
@@ -160,7 +161,7 @@ export const rule: Rule = {
   resource_type: 'ebs_volume',
   title: 'Unattached EBS volume',
   description: 'A volume in the available state, attached to nothing.',
-  category: 'orphaned_storage',
+  category: 'unattached_storage',
   needs: 'inventory',
   confidence: 'high',
   recommended_action: 'Snapshot, then delete.',
@@ -174,7 +175,7 @@ export const ingestion: Ingestion = {
   filename: 'aws_cur2_2026-11.csv.gz',
   source_type: 'aws_cur2',
   provider: 'aws',
-  status: 'succeeded',
+  status: 'completed_with_errors',
   rows_total: 120,
   rows_ingested: 118,
   rows_rejected: 2,

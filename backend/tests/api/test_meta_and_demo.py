@@ -65,6 +65,8 @@ def test_readyz_with_a_working_database(client):
 
 
 def test_readyz_with_a_broken_database(client):
+    # Close the real engine's pooled connections first; shutdown disposes only the replacement.
+    client.app.state.engine.dispose()
     client.app.state.engine = make_engine("sqlite:////nonexistent-dir/cco.db")
     response = client.get("/readyz")
     assert response.status_code == 503

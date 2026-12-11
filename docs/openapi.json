@@ -1434,6 +1434,12 @@
           },
           "trigger": {
             "type": "string",
+            "enum": [
+              "manual",
+              "ingestion",
+              "scan",
+              "demo"
+            ],
             "title": "Trigger"
           },
           "ingestion_id": {
@@ -1460,6 +1466,11 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "running",
+              "succeeded",
+              "failed"
+            ],
             "title": "Status"
           },
           "error": {
@@ -1686,10 +1697,21 @@
           },
           "category": {
             "type": "string",
+            "enum": [
+              "unattached_storage",
+              "idle_compute",
+              "unused_network",
+              "stale_backup",
+              "idle_load_balancer"
+            ],
             "title": "Category"
           },
           "provider": {
             "type": "string",
+            "enum": [
+              "aws",
+              "azure"
+            ],
             "title": "Provider"
           },
           "account_id": {
@@ -1732,6 +1754,12 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "open",
+              "acknowledged",
+              "suppressed",
+              "resolved"
+            ],
             "title": "Status"
           },
           "status_reason": {
@@ -1747,10 +1775,20 @@
           },
           "severity": {
             "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
             "title": "Severity"
           },
           "confidence": {
             "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
             "title": "Confidence"
           },
           "monthly_cost": {
@@ -1760,6 +1798,11 @@
           },
           "cost_source": {
             "type": "string",
+            "enum": [
+              "billing",
+              "estimate",
+              "unknown"
+            ],
             "title": "Cost Source"
           },
           "evidence": {
@@ -1872,7 +1915,11 @@
           "provider": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "aws",
+                  "azure"
+                ]
               },
               {
                 "type": "null"
@@ -1882,6 +1929,12 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "pending",
+              "completed",
+              "completed_with_errors",
+              "failed"
+            ],
             "title": "Status"
           },
           "rows_total": {
@@ -2276,6 +2329,10 @@
           },
           "provider": {
             "type": "string",
+            "enum": [
+              "aws",
+              "azure"
+            ],
             "title": "Provider"
           },
           "resource_type": {
@@ -2292,14 +2349,31 @@
           },
           "category": {
             "type": "string",
+            "enum": [
+              "unattached_storage",
+              "idle_compute",
+              "unused_network",
+              "stale_backup",
+              "idle_load_balancer"
+            ],
             "title": "Category"
           },
           "needs": {
             "type": "string",
+            "enum": [
+              "inventory",
+              "billing",
+              "either"
+            ],
             "title": "Needs"
           },
           "confidence": {
             "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
             "title": "Confidence"
           },
           "recommended_action": {
@@ -2346,6 +2420,7 @@
           },
           "provider": {
             "type": "string",
+            "const": "aws",
             "title": "Provider"
           },
           "account_id": {

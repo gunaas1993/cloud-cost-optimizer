@@ -320,14 +320,20 @@ export interface components {
         AnalysisRunOut: {
             /** Id */
             id: number;
-            /** Trigger */
-            trigger: string;
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "manual" | "ingestion" | "scan" | "demo";
             /** Ingestion Id */
             ingestion_id: number | null;
             /** Scan Id */
             scan_id: number | null;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "succeeded" | "failed";
             /** Error */
             error: string | null;
             /** Findings New */
@@ -431,10 +437,16 @@ export interface components {
              * @default
              */
             rule_title: string;
-            /** Category */
-            category: string;
-            /** Provider */
-            provider: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "unattached_storage" | "idle_compute" | "unused_network" | "stale_backup" | "idle_load_balancer";
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "aws" | "azure";
             /** Account Id */
             account_id: string;
             /** Region */
@@ -447,18 +459,30 @@ export interface components {
             resource_name: string | null;
             /** Title */
             title: string;
-            /** Status */
-            status: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "acknowledged" | "suppressed" | "resolved";
             /** Status Reason */
             status_reason: string | null;
-            /** Severity */
-            severity: string;
-            /** Confidence */
-            confidence: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "high" | "medium" | "low";
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
             /** Monthly Cost */
             monthly_cost: string;
-            /** Cost Source */
-            cost_source: string;
+            /**
+             * Cost Source
+             * @enum {string}
+             */
+            cost_source: "billing" | "estimate" | "unknown";
             /** Evidence */
             evidence: components["schemas"]["EvidenceOut"][];
             /** Recommended Action */
@@ -501,9 +525,12 @@ export interface components {
             /** Source Type */
             source_type: string;
             /** Provider */
-            provider: string | null;
-            /** Status */
-            status: string;
+            provider: ("aws" | "azure") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "completed" | "completed_with_errors" | "failed";
             /** Rows Total */
             rows_total: number;
             /** Rows Ingested */
@@ -651,20 +678,32 @@ export interface components {
         RuleOut: {
             /** Id */
             id: string;
-            /** Provider */
-            provider: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "aws" | "azure";
             /** Resource Type */
             resource_type: string;
             /** Title */
             title: string;
             /** Description */
             description: string;
-            /** Category */
-            category: string;
-            /** Needs */
-            needs: string;
-            /** Confidence */
-            confidence: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "unattached_storage" | "idle_compute" | "unused_network" | "stale_backup" | "idle_load_balancer";
+            /**
+             * Needs
+             * @enum {string}
+             */
+            needs: "inventory" | "billing" | "either";
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
             /** Recommended Action */
             recommended_action: string;
             /** Thresholds */
@@ -683,8 +722,11 @@ export interface components {
         ScanOut: {
             /** Id */
             id: number;
-            /** Provider */
-            provider: string;
+            /**
+             * Provider
+             * @constant
+             */
+            provider: "aws";
             /** Account Id */
             account_id: string | null;
             /** Regions */
