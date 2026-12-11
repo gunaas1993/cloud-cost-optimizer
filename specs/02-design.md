@@ -162,7 +162,7 @@ The engineer starts a scan from the dashboard. CCO reads the AWS project with re
 | Step | UI event | Product task | User sees |
 |---|---|---|---|
 | 1 | Chooses Regions and clicks "Start scan" | Queues the scan | Status: queued |
-| 2 | None | Reads volumes, IP addresses, instances with CPU metrics, snapshots, images, and load balancers | Status: running |
+| 2 | None | Reads volumes, IP addresses, instances with CPU metrics, snapshots, images, load balancers, and NAT gateways | Status: running |
 | 3 | None | Records the inventory and marks resources that no longer exist as gone | None |
 | 4 | None | Finds and prices waste again | Status: succeeded, with the resource count and a link to Findings |
 | Alt | None | Credentials are missing or a permission is denied | Status: failed, with the missing credential or permission named |
@@ -179,7 +179,7 @@ sequenceDiagram
   CCO-->>UI: Scan queued
   UI-->>U: Status: queued
   par Scan runs in the background
-    CCO->>AWS: Read volumes, IPs, instances, metrics, snapshots, load balancers (read-only)
+    CCO->>AWS: Read volumes, IPs, instances, metrics, snapshots, images, load balancers, NAT gateways (read-only)
     AWS-->>CCO: Resource details
     CCO->>CCO: Record inventory, mark missing resources as gone
     CCO->>CCO: Find and price waste again
@@ -434,7 +434,7 @@ cloud-cost-optimizer/
 | Layer | Package | Does | Does not |
 |---|---|---|---|
 | API | `app/api/v1` | Parse requests, call a service, map results to schemas | Hold business logic or SQL |
-| Services | `app/services` | Use cases: ingest a file, run a scan, run an analysis, change a finding's status, build remediation, build a summary | Know about HTTP |
+| Services | `app/services`, `app/demo.py` | Use cases: ingest a file, run a scan, run an analysis, change a finding's status, build remediation, build a summary | Know about HTTP |
 | Domain | `app/ingest`, `app/rules`, `app/pricing.py`, `app/remediation` | Pure functions on plain data classes | Touch the database or network |
 | Persistence | `app/models.py`, `app/db.py` | Tables and sessions | Hold business rules |
 | Adapters | `app/scanners` | Call AWS and return plain data classes | Write to the database directly |
@@ -445,27 +445,29 @@ Domain code takes and returns plain data classes, so unit tests need no database
 
 Two diagrams show the module structure. The first shows which code calls which. The second shows which service reads and writes which table.
 
-**Call path.** Each REST router calls one service. Services call the pure domain modules and the AWS adapter. Domain modules never call services, and routers never call domain modules directly.
+**Call path.** Each REST router module calls one service. The `meta` router's `POST /demo/seed` calls `demo.seed`, which drives IngestionService and AnalysisService. Services call the pure domain modules and the AWS adapter. IngestionService and ScanService store resources through the shared `services.resources` helpers. Domain modules never call services. Routers run no domain logic; they only import constants such as `SOURCE_TYPES` and build `RuleThresholds` from settings.
 
 ```mermaid
 flowchart TB
   subgraph API["1. API layer: app/api/v1 routers"]
     direction LR
-    RI["ingestions"]
-    RD["demo"]
-    RS["scans"]
-    RA["analyses"]
-    RF["findings"]
-    RP["remediation-plans"]
-    RQ["summary, costs, rules"]
+    RI["ingestions<br/>/ingestions"]
+    RS["scans<br/>/scans"]
+    RA["analyses<br/>/analyses"]
+    RF["findings<br/>/findings"]
+    RP["remediation<br/>/remediation-plans"]
+    RQ["insights<br/>/summary, /costs/trend, /rules"]
+    RM["meta<br/>/meta, /demo/seed"]
   end
-  subgraph SVC["2. Service layer: app/services"]
+  subgraph SVC["2. Service layer: app/services and app/demo.py"]
     direction LR
+    DM["demo.seed"]
     SI["IngestionService"]
     SS["ScanService"]
     SA["AnalysisService"]
     SF["FindingService"]
     SQ["SummaryService"]
+    SR["services.resources<br/>upsert_resources, mark_unseen_gone"]
   end
   subgraph DOM["3. Domain layer (pure functions) and adapter"]
     direction LR
@@ -473,18 +475,22 @@ flowchart TB
     SCA["scanners.aws (boto3, read-only)"]
     ENG["rules: registry and rules"]
     PRI["pricing: cost attribution"]
-    REM["remediation: validators, templates, script"]
+    REM["remediation: generator, validators, templates, script"]
   end
   RI --> SI
-  RD --> SI
+  RM --> DM
+  DM --> SI
+  DM --> SA
   RS --> SS
   RA --> SA
   RF --> SF
   RP --> SF
   RQ --> SQ
   SI --> ING
+  SI --> SR
   SI -->|"after each upload"| SA
   SS --> SCA
+  SS --> SR
   SS -->|"after each scan"| SA
   SA --> ENG
   SA --> PRI
@@ -495,9 +501,9 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  SI["IngestionService"] -->|"insert, update"| T1[("ingestion")]
-  SI -->|"insert in batches of 1,000"| T2[("cost_line_item")]
-  SI -->|"upsert (inventory upload)"| T3[("resource")]
+  SI["IngestionService"] -->|"insert, update, delete"| T1[("ingestion")]
+  SI -->|"insert in batches of 1,000, delete rows the new period replaces"| T2[("cost_line_item")]
+  SI -->|"upsert, mark gone (inventory upload)"| T3[("resource")]
   SS["ScanService"] -->|"upsert, mark gone"| T3
   SS -->|"insert, update"| T4[("scan")]
   SA["AnalysisService"] -->|"insert, update"| T5[("analysis_run")]
@@ -505,15 +511,17 @@ flowchart LR
   SF["FindingService"] -->|"status change"| T6
 ```
 
+Deleting an ingestion also deletes its `cost_line_item` rows and its uploaded `resource` rows, through `ON DELETE CASCADE` foreign keys.
+
 ### 5.3 Which module writes which table
 
 | Table | Written by | When | Read by |
 |---|---|---|---|
-| `ingestion` | IngestionService | Every upload that passes the size and duplicate checks | ingestions router |
+| `ingestion` | IngestionService | Every upload that passes the size and duplicate checks, and `DELETE /ingestions/{id}` | IngestionService |
 | `cost_line_item` | IngestionService | Billing uploads, in batches of 1,000 rows | AnalysisService (cost index), SummaryService (spend trend) |
-| `resource` | IngestionService (inventory upload), ScanService (live scan) | Inventory upload, scan | AnalysisService (rule context) |
-| `scan` | ScanService | Scan queued, running, finished | scans router |
-| `analysis_run` | AnalysisService | Every analysis run | analyses router, SummaryService |
+| `resource` | IngestionService (inventory upload), ScanService (live scan), both through `services.resources` | Inventory upload, scan | AnalysisService (rule context, and the `remediated` or `data_removed` decision) |
+| `scan` | ScanService | Scan queued, running, finished | ScanService |
+| `analysis_run` | AnalysisService | Every analysis run | AnalysisService (`list_runs`), IngestionService (`analysis_run_id`), SummaryService |
 | `finding` | AnalysisService (insert, update, resolve), FindingService (status change) | Analysis run, `PATCH /findings/{id}` | FindingService, SummaryService |
 
 Remediation steps and scripts are computed on each request from the `finding` row. They are never stored and never run.
@@ -930,7 +938,10 @@ sequenceDiagram
   participant DB as Database
   participant A as AnalysisService
   Note over R: Middleware returns 413 at once when Content-Length is over the limit
-  R->>S: ingest(upload, source_type, force)
+  R->>S: ingest(file, filename, source_type, force)
+  break source_type given but not a known value
+    S-->>R: invalid_source_type, HTTP 422
+  end
   S->>S: Stream to a temp file, count bytes, compute SHA-256
   break Size over CCO_MAX_UPLOAD_MB, or a gzip file unpacks past CCO_MAX_UNCOMPRESSED_MB
     S-->>R: PayloadTooLarge, HTTP 413
@@ -959,12 +970,13 @@ sequenceDiagram
     end
   end
   S->>DB: INSERT last batch, UPDATE ingestion (counts, period, status)
-  break No valid rows
-    S-->>R: Ingestion failed, HTTP 422. With force, roll back so the earlier ingestion stays.
-  end
   S->>DB: DELETE earlier cost rows for the same provider and account inside the new period
-  S->>A: run(trigger = ingestion, ingestion_id)
-  A-->>S: analysis_run_id
+  break No valid rows
+    S-->>R: no_valid_rows, HTTP 422. Without force the failed ingestion is stored. With force, roll back so the earlier ingestion stays.
+  end
+  S->>DB: COMMIT
+  S->>A: run(trigger = ingestion, ingestion_id), waiting up to 60 seconds for a running analysis
+  A-->>S: analysis_run_id, or none if the wait ran out
   S-->>R: IngestionOut, HTTP 201
 ```
 
@@ -1125,7 +1137,7 @@ class EbsUnattachedRule:
    * Existing and `resolved`: set status to `open`, clear `resolved_at` and `status_reason`.
    * Existing and `open`, `acknowledged`, or `suppressed`: keep the status and `status_reason`.
 6. Resolve findings that are `open`, `acknowledged`, or `suppressed` and did not appear in this run. Skip findings of disabled rules: they keep their status. Set `status=resolved` and `resolved_at=now`. Set `status_reason` to one of two values:
-   * `remediated`: a `resource` row with the finding's `resource_key` still exists, marked `gone` or no longer matching the rule. Realized savings count only these findings.
+   * `remediated`: a `resource` row with the finding's provider, account, and `resource_key` still exists, marked `gone` or no longer matching the rule. Realized savings count only these findings.
    * `data_removed`: no `resource` row has the key. Its inventory was deleted, or the finding came from billing alone, so CCO cannot confirm a fix. These findings do not count as savings.
 7. Store counts and totals on the run and set status to `succeeded`. `findings_open` and `total_monthly_waste` cover findings that are `open` or `acknowledged` after the run. `realized_monthly_savings` is the total for all findings resolved as `remediated` at that moment, the same number `GET /summary` would show. On error, roll back, then store the run with status `failed` and the error text in a separate transaction.
 
@@ -1141,14 +1153,17 @@ sequenceDiagram
   participant DB as Database
   participant E as Rules engine
   participant P as pricing
-  C->>A: run(trigger)
-  A->>A: Acquire the process lock
-  break Another run holds the lock
-    A-->>C: AnalysisInProgress (HTTP 409 for POST /analyses)
+  C->>A: run(trigger, ingestion_id, scan_id, wait_seconds)
+  A->>A: Acquire the process lock, waiting up to wait_seconds
+  break The lock is still held
+    A-->>C: AnalysisInProgress (HTTP 409 for POST /analyses, which does not wait)
   end
   A->>DB: BEGIN, INSERT analysis_run (status running)
-  A->>DB: SELECT resource WHERE gone = false
-  A->>DB: SELECT account_id, region, resource_key, usage_type, SUM(cost), SUM(quantity), MIN(usage_start), MAX(usage_end) FROM cost_line_item WHERE charge_type = usage AND usage_end after the window start GROUP BY the first four
+  A->>DB: SELECT resource (all rows: live rows feed the rules, every key feeds known_keys)
+  A->>DB: SELECT account_id, MAX(usage_end) FROM cost_line_item WHERE charge_type = usage GROUP BY account_id
+  loop Each account
+    A->>DB: SELECT region, resource_key, usage_type, SUM(cost), SUM(quantity), MIN(usage_start), MAX(usage_end) FROM cost_line_item WHERE charge_type = usage AND usage_end after the window start GROUP BY the first three
+  end
   DB-->>A: Resources and cost aggregates
   A->>E: evaluate_all(RuleContext)
   E-->>A: FindingDraft list, one per fingerprint
@@ -1159,6 +1174,7 @@ sequenceDiagram
   end
   A->>DB: SELECT finding WHERE fingerprint in drafts OR status is not resolved
   A->>DB: INSERT new findings as open. UPDATE seen findings (cost, evidence, last_seen_at, reopen if resolved)
+  A->>DB: SELECT provider, account_id, resource_key FROM resource
   A->>DB: UPDATE findings not seen: status resolved, status_reason remediated or data_removed
   A->>DB: UPDATE analysis_run (succeeded, counts, totals), COMMIT
   A->>A: Release the lock
@@ -1198,7 +1214,7 @@ flowchart TB
     K --> U
   end
   subgraph UNSEEN["Active finding not produced in this run"]
-    F2["Finding with status open, acknowledged, or suppressed,<br/>from an enabled rule"] --> Y{"A resource row with its resource_key still exists?"}
+    F2["Finding with status open, acknowledged, or suppressed,<br/>from an enabled rule"] --> Y{"A resource row with its provider, account_id,<br/>and resource_key still exists?"}
     Y -->|"yes: the resource is gone or changed"| REM["status resolved, status_reason remediated,<br/>resolved_at now"]
     Y -->|"no: inventory deleted, or billing-only finding"| DR["status resolved, status_reason data_removed,<br/>resolved_at now"]
   end
@@ -1424,7 +1440,7 @@ Generated steps use `aws ... wait` commands where the AWS CLI has a waiter. Wait
 | EC2 instance | `^i-[0-9a-f]{8}([0-9a-f]{9})?$` |
 | EBS snapshot | `^snap-[0-9a-f]{8}([0-9a-f]{9})?$` |
 | Elastic IP allocation | `^eipalloc-[0-9a-f]{8}([0-9a-f]{9})?$` |
-| Public IPv4 | Valid by `ipaddress.IPv4Address` and not private |
+| Public IPv4 | Valid by `ipaddress.IPv4Address` and not private. Used only to recognize an Elastic IP finding keyed by its address, which is then blocked (assumption A2); no command takes an IP address. |
 | NAT gateway | `^nat-[0-9a-f]{8}([0-9a-f]{9})?$` |
 | Load balancer ARN | `^arn:aws(-[a-z]+)?:elasticloadbalancing:[a-z0-9-]+:\d{12}:loadbalancer/(app\|net)/[A-Za-z0-9-]{1,32}/[0-9a-f]{16}$` |
 | Azure resource ID | `^/subscriptions/[0-9a-fA-F-]{36}/resourceGroups/[-\w.()]{1,90}/providers/Microsoft\.(Compute\|Network)/(disks\|snapshots\|virtualMachines\|publicIPAddresses)/[-\w.]{1,80}$` |
@@ -1497,19 +1513,19 @@ sequenceDiagram
   participant R as remediation-plans router
   participant F as FindingService
   participant DB as Database
-  participant G as RemediationGenerator
+  participant G as remediation.generator
   participant SB as remediation.script
   UI->>R: POST /api/v1/remediation-plans with finding_ids 1, 2, 3
-  R->>F: plan(finding_ids)
+  R->>F: plan(finding_ids, clock)
   F->>DB: SELECT finding WHERE id IN (1, 2, 3)
   break An ID does not exist
-    F-->>R: Unknown finding IDs, HTTP 422
+    F-->>R: unknown_findings with the missing IDs, HTTP 422
   end
-  loop Each finding
+  loop Each finding, in the order given
     F->>G: generate(finding)
     G-->>F: RemediationOut
   end
-  F->>SB: render(remediations)
+  F->>SB: render(findings with their remediations, generated_at)
   SB->>SB: Header with totals, set -euo pipefail, DRY_RUN default 1, the helpers
   loop Each remediation
     alt blocked
@@ -1534,8 +1550,8 @@ sequenceDiagram
   participant R as findings router
   participant F as FindingService
   participant DB as Database
-  participant G as RemediationGenerator
-  participant V as validators
+  participant G as remediation.generator
+  participant V as remediation.validators
   participant T as Template for the rule
   UI->>R: GET /api/v1/findings/42/remediation
   R->>F: get_remediation(42)
@@ -1544,16 +1560,17 @@ sequenceDiagram
     F-->>R: NotFound, HTTP 404 error envelope
   end
   F->>G: generate(finding)
-  G->>T: Look up the template by rule_id
-  G->>V: validate(resource_id, region, extra IDs such as the allocation ID)
-  alt A value fails its pattern
-    V-->>G: Invalid, with the field and reason
+  G->>T: Look up the template in TEMPLATES by rule_id
+  loop Each (kind, field) pair in template.checks, such as region and resource_id
+    G->>V: validate(kind, value, field)
+    V-->>G: None, or the field and the reason it fails
+  end
+  alt No template, an IP address where an allocation ID is needed, or a value fails its pattern
     G-->>F: RemediationOut with blocked = true, the reason, and no steps
   else All values valid
-    V-->>G: Valid
-    G->>T: build_steps(values passed through shlex.quote)
-    T-->>G: precheck, backup, action, and verify steps
-    G->>G: Add risk, reversible flag, rollback text, notes
+    G->>T: template.build(finding), which passes every value through shlex.quote
+    T-->>G: precheck, backup, action, and verify steps, rollback text, notes
+    G->>G: Number the steps, add the template's risk and reversible flag
     G-->>F: RemediationOut with blocked = false
   end
   F-->>R: RemediationOut
@@ -1583,7 +1600,7 @@ All paths are under `/api/v1` unless shown otherwise.
 
 | Method and path | Purpose | Success | Errors |
 |---|---|---|---|
-| `GET /healthz` | Liveness | 200 `{"status": "ok"}` | none |
+| `GET /healthz` | Liveness. Not under `/api/v1`. | 200 `{"status": "ok"}` | none |
 | `GET /readyz` | Database check (`SELECT 1`). Not under `/api/v1`. | 200 `{"status": "ready"}` | 503 |
 | `GET /meta` | Version, supported formats, demo mode flag | 200 `MetaOut` | none |
 | `POST /ingestions` | Multipart upload. Form fields: `file`, optional `source_type`, optional `force` (replaces an earlier upload of the same file). | 201 `IngestionOut` | 409, 413, 422 |
@@ -1602,7 +1619,7 @@ All paths are under `/api/v1` unless shown otherwise.
 | `GET /rules` | Rules with thresholds in effect and open finding counts | 200 `list[RuleOut]` | none |
 | `GET /summary` | KPIs and breakdowns (R4.3) | 200 `SummaryOut` | none |
 | `GET /costs/trend` | Query: `group_by=service`, `days=30` | 200 `CostTrendOut` | none |
-| `POST /demo/seed` | Load samples and run analysis | 201 `AnalysisRunOut` | 404 when demo mode is off |
+| `POST /demo/seed` | Load samples and run analysis | 201 `AnalysisRunOut` | 404 when demo mode is off or a sample file is missing, 409 if another analysis is still running after 60 seconds |
 
 Response models (fields):
 
@@ -1688,12 +1705,15 @@ sequenceDiagram
   break CCO_DEMO_MODE is false
     API-->>UI: 404 error envelope
   end
-  API->>DM: seed()
+  API->>DM: seed(session, analysis, clock, samples_dir)
+  break A sample file is missing
+    DM-->>API: NotFound, 404 error envelope
+  end
   loop AWS CUR 2.0 file, Azure cost export, AWS inventory, Azure inventory
-    DM->>IS: ingest(sample file, auto_analyze = false)
+    DM->>IS: ingest(sample file, force = true, auto_analyze = false)
     IS->>DB: INSERT ingestion, then INSERT cost_line_item or UPSERT resource
   end
-  DM->>AS: run(trigger = demo)
+  DM->>AS: run(trigger = demo), waiting up to 60 seconds for a running analysis
   AS->>DB: INSERT analysis_run, INSERT finding rows, UPDATE analysis_run
   Note over AS,DB: Full analysis run: section 8.2
   AS-->>DM: AnalysisRunOut
@@ -1708,8 +1728,8 @@ sequenceDiagram
     API-->>UI: 200
   and Refetch the spend trend
     UI->>API: GET /costs/trend for 30 days by service
-    API->>SQ: cost_trend()
-    SQ->>DB: SELECT day, service, SUM(cost) FROM cost_line_item GROUP BY day, service
+    API->>SQ: cost_trend(days)
+    SQ->>DB: SELECT usage_start, service, SUM(cost) FROM cost_line_item WHERE charge_type = usage, in the 30 days before the newest row, GROUP BY usage_start, service
     SQ-->>API: CostTrendOut
     API-->>UI: 200
   end
@@ -1730,7 +1750,7 @@ sequenceDiagram
   participant DB as Database
   U->>UI: Drop aws_cur2_2026-11.csv.gz
   UI->>API: POST /ingestions (multipart file)
-  API->>IS: ingest(upload, source_type none, force false)
+  API->>IS: ingest(file, filename, source_type none, force false)
   IS->>IS: Size limit and SHA-256 check (413 or 409)
   IS->>ING: detect(header row)
   ING-->>IS: aws_cur2
@@ -1741,7 +1761,8 @@ sequenceDiagram
     IS->>DB: INSERT cost_line_item
   end
   IS->>DB: UPDATE ingestion (rows_ingested, rows_rejected, errors_sample, period, status)
-  IS->>AS: run(trigger = ingestion)
+  IS->>DB: DELETE earlier cost rows in the new period, COMMIT
+  IS->>AS: run(trigger = ingestion), waiting up to 60 seconds for a running analysis
   AS->>DB: INSERT analysis_run, upsert finding, resolve missing, UPDATE analysis_run
   AS-->>IS: analysis_run_id
   IS-->>API: IngestionOut
@@ -1766,25 +1787,29 @@ sequenceDiagram
   participant DB as Database
   U->>UI: Choose eu-north-1, click "Start scan"
   UI->>API: POST /scans/aws with regions eu-north-1
+  break A Region is not in CCO_SCAN_REGIONS
+    API-->>UI: 422 region_not_allowed
+  end
   API->>SS: start(regions)
   SS->>DB: INSERT scan (queued)
   SS-->>API: ScanOut
+  API->>API: Add run(scan_id) as a background task
   API-->>UI: 202 ScanOut
-  par Background task after the response
+  par Background task after the response, one scan at a time
     SS->>DB: UPDATE scan (running)
-    SS->>SC: collect(regions)
+    SS->>SC: collect(regions, now, lookback_days)
     SC->>AWS: sts GetCallerIdentity
     AWS-->>SC: Account ID
     loop Each Region
-      SC->>AWS: ec2 DescribeVolumes, DescribeAddresses, DescribeInstances, DescribeSnapshots, DescribeImages
+      SC->>AWS: ec2 DescribeVolumes, DescribeAddresses, DescribeInstances, DescribeSnapshots, DescribeImages, DescribeNatGateways
       SC->>AWS: elbv2 DescribeLoadBalancers, DescribeTargetGroups, DescribeTargetHealth
-      SC->>AWS: cloudwatch GetMetricData for CPUUtilization (hourly Average), NetworkIn, NetworkOut
+      SC->>AWS: cloudwatch GetMetricData: CPUUtilization (hourly Average), NetworkIn and NetworkOut (daily Sum), NAT gateway BytesInFromSource and BytesInFromDestination
       AWS-->>SC: Pages of results
     end
-    SC-->>SS: ResourceRecord list
-    SS->>DB: UPSERT resource by provider, account_id, resource_key. Set last_seen_at.
-    SS->>DB: UPDATE resource SET gone = true for this account and Region where not seen
-    SS->>DB: UPDATE scan (resources_found)
+    SC-->>SS: ScanResult (account ID and ResourceRecord list)
+    SS->>DB: upsert_resources: UPSERT resource by provider, account_id, resource_key. Set last_seen_at.
+    SS->>DB: mark_unseen_gone: UPDATE resource SET gone = true for this account and Region where not seen
+    SS->>DB: UPDATE scan (account_id, resources_found)
     SS->>AS: run(trigger = scan), waiting up to 10 minutes for a running analysis
     AS->>DB: INSERT analysis_run, upsert finding, resolve missing
     SS->>DB: UPDATE scan (succeeded), so a finished scan always has fresh findings
@@ -1808,13 +1833,13 @@ sequenceDiagram
   participant UI as Dashboard (React)
   participant API as findings router
   participant FS as FindingService
-  participant RG as RemediationGenerator
+  participant RG as remediation.generator
   participant DB as Database
   U->>UI: Filter AWS, minimum cost 20, sort by cost
   UI->>API: GET /findings with provider aws, min_cost 20, sort -monthly_cost, page 1
-  API->>FS: list(filters, sort, page)
-  FS->>DB: SELECT finding with the filters ORDER BY monthly_cost DESC LIMIT 50
-  FS->>DB: SELECT COUNT(*) with the same filters
+  API->>FS: query(filters, sort, page, page_size)
+  FS->>DB: SELECT COUNT(*) with the filters
+  FS->>DB: SELECT finding with the same filters ORDER BY monthly_cost DESC, id DESC LIMIT 50
   DB-->>FS: Rows and total
   FS-->>API: Page of FindingOut
   API-->>UI: 200
@@ -1848,7 +1873,7 @@ sequenceDiagram
   participant UI as Dashboard (React)
   participant API as FastAPI /api/v1
   participant FS as FindingService
-  participant RS as RemediationGenerator and remediation.script
+  participant RS as remediation.generator and remediation.script
   participant T as Terminal
   participant AWS as AWS
   participant SCAN as ScanService and AnalysisService
@@ -1891,10 +1916,12 @@ sequenceDiagram
   participant DB as Database
   U->>UI: Click "Suppress" on finding 42, enter a reason
   UI->>API: PATCH /findings/42 with status suppressed and reason "Kept for legal hold"
-  break reason missing for suppressed
+  API->>FS: set_status(42, suppressed, reason)
+  FS->>DB: SELECT finding WHERE id = 42
+  break Reason missing for suppressed, or a change the lifecycle does not allow
+    FS-->>API: Unprocessable (reason_required or invalid_transition)
     API-->>UI: 422 error envelope
   end
-  API->>FS: set_status(42, suppressed, reason)
   FS->>DB: UPDATE finding SET status = suppressed, status_reason = reason
   FS-->>API: FindingOut
   API-->>UI: 200 FindingOut
@@ -1927,7 +1954,7 @@ sequenceDiagram
   UI-->>M: KPI cards and charts
   M->>UI: Open History
   UI->>API: GET /analyses page 1
-  API->>AS: list_runs(page)
+  API->>AS: list_runs(page, page_size)
   AS->>DB: SELECT analysis_run ORDER BY started_at DESC
   AS-->>API: Page of AnalysisRunOut
   API-->>UI: 200
@@ -1988,26 +2015,30 @@ Expected cost (us-east-1 list prices, eu-north-1 is similar): t3.small about 0.0
 sequenceDiagram
   autonumber
   actor O as Operator
+  participant DS as scripts/deploy/deploy.sh
   participant TF as Terraform (laptop)
   participant AWS as AWS eu-north-1
   participant EC2 as EC2 instance (cloud-init)
   participant GH as GitHub (public repo)
-  O->>TF: terraform apply with aws_region, operator_cidr, git_repo_url, git_ref
+  O->>DS: Run (make deploy)
+  DS->>DS: operator_cidr = current public IP /32, git_repo_url = origin, git_ref = main
+  DS->>TF: terraform init, then terraform apply with aws_region, operator_cidr, git_repo_url, git_ref
   TF->>AWS: Read the SSM parameter for the Ubuntu 24.04 AMI, read the default VPC
-  TF->>AWS: Create the IAM role, read-only inline policy, instance profile
-  TF->>AWS: Create the security group (port 80 from operator_cidr only)
-  TF->>AWS: Run a t3.small instance (IMDSv2 required, encrypted gp3, user_data)
+  TF->>AWS: Create the IAM role, read-only inline policy, SSM core attachment, instance profile
+  TF->>AWS: Create the security group (port 80 from operator_cidr only, no port 22)
+  TF->>AWS: Run a t3.small instance (unlimited CPU credits, IMDSv2 required with hop limit 2, encrypted gp3, user_data)
   AWS-->>TF: instance_id, public_ip
-  TF-->>O: app_url
+  TF-->>DS: app_url
   AWS->>EC2: Boot and run user_data
   EC2->>EC2: Create swap, install docker.io, docker-compose-v2, and docker-buildx
   EC2->>GH: git clone at git_ref
   EC2->>EC2: Write .env (random DB password, demo thresholds, CCO_SCAN_REGIONS=eu-north-1)
   EC2->>EC2: docker compose up -d --build (postgres starts, the app runs alembic upgrade head)
-  loop About 5 minutes, until healthy
-    O->>EC2: curl http://public_ip/healthz
+  loop Every 10 seconds, up to 15 minutes (about 5 in practice)
+    DS->>EC2: curl app_url/healthz
   end
-  EC2-->>O: status ok
+  EC2-->>DS: status ok
+  DS-->>O: Healthy, with the dashboard URL
 ```
 
 ### 13.2 Teardown sequence
@@ -2021,14 +2052,18 @@ sequenceDiagram
   participant VT as scripts/verify_teardown.sh
   participant AWS as AWS (eu-north-1 and us-east-1)
   participant SET as AWS Settings
-  O->>TD: Run
-  TD->>AWS: Delete resources tagged cco:demo=true, and backup snapshots tagged cco:backup-of
+  O->>TD: Run (not a make target, so it never runs by accident)
+  TD->>AWS: Release Elastic IPs and delete volumes tagged cco:demo=true
+  TD->>AWS: Deregister AMIs tagged cco:backup-of, with their snapshots
+  TD->>AWS: Delete snapshots tagged cco:demo=true or cco:backup-of
   TD->>TF: terraform destroy
-  TF->>AWS: Delete the instance, security group, instance profile, role
-  O->>VT: Run
-  VT->>AWS: Describe instances, volumes, snapshots, addresses, NAT gateways, load balancers, security groups, and IAM roles named cco*
-  AWS-->>VT: Empty lists
+  TF->>AWS: Delete the instance, security group, role policy and attachment, instance profile, role
+  O->>VT: Run (make verify-teardown, read-only)
+  VT->>AWS: In eu-north-1 and us-east-1, describe instances, volumes, snapshots, AMIs, Elastic IPs, NAT gateways, load balancers, and security groups other than default
+  VT->>AWS: List IAM roles and instance profiles named cco*
+  AWS-->>VT: Empty lists in eu-north-1 and IAM. In us-east-1, access denied by the project's Region policy, which counts as clean.
   VT-->>O: CLEAN, exit 0, output saved to docs/teardown-report.md
+  Note over VT,AWS: Exit 1 if anything is left. Exit 2 if any other error stops a check.
   O->>SET: Close the project, then close the management account
 ```
 
@@ -2051,7 +2086,7 @@ Run the live demo before loading the sample data on the deployed instance, so th
 
 1. Run a live scan from the deployed dashboard. Four findings appear with estimated costs.
 2. Select the three demo waste findings. Download the remediation script.
-3. Run it with `DRY_RUN=1`. Then the operator runs it with `DRY_RUN=0` in their own terminal, with their own credentials, and answers `y` at each prompt. The prompts need a keyboard, so an agent's shell would skip every finding. The instance role cannot change anything.
+3. Run it with `DRY_RUN=1`. Then the operator runs it with `DRY_RUN=0` in their own terminal, with their own credentials, and answers `y` at each prompt. The prompts need a keyboard, so an agent's shell would skip every finding. The instance role cannot change anything. In the 2026-12-11 run, the human approved in chat (prompt 7) that the agent pipe `y` into the prompts for the three tagged demo resources; `docs/live-demo.md` records it.
 4. Run the scan again. The three findings change to `resolved`. Realized savings increase. One new low-cost finding appears: the backup snapshot the script took before deleting the volume. It matches `AWS-SNAPSHOT-ORPHANED` because the demo sets the age threshold to 0. This is expected, and `scripts/teardown.sh` deletes every snapshot tagged `cco:backup-of`.
 5. Capture screenshots at steps 1, 3, and 4 for the deck.
 
@@ -2345,8 +2380,6 @@ def ebs_unattached(f: FindingRecord) -> Remediation:
     backup_tags = quote(f"ResourceType=snapshot,Tags=[{{Key=cco:backup-of,Value={f.resource_id}}}]")
     backup_filter = quote(f"Name=tag:cco:backup-of,Values={f.resource_id}")
     return Remediation(
-        risk="medium",
-        reversible=False,
         steps=[
             Step("precheck", "Confirm the volume is still unattached",
                  cli=f"aws ec2 describe-volumes --region {region} --volume-ids {vol} "
@@ -2370,9 +2403,23 @@ def ebs_unattached(f: FindingRecord) -> Remediation:
                   f"--availability-zone <zone> --snapshot-id <snapshot-id>"),
         notes=["The backup snapshot costs 0.05 USD per GB-month for the data it holds. Delete it when you no longer need it."],
     )
+
+
+# The registry entry: the only place the rule's risk, reversibility, and checks are declared.
+REGION = ("aws_region", "region")
+TEMPLATES = {
+    "AWS-EBS-UNATTACHED": Template(
+        ebs_unattached,
+        "medium",                                  # risk
+        False,                                     # reversible
+        (REGION, ("ebs_volume", "resource_id")),   # (validator kind, finding field) pairs
+        backup_kind="snapshot",
+    ),
+    # ... one entry per rule
+}
 ```
 
-`boto3_ec2` adds the `import boto3` and client lines in front of the call. The function returns exactly the JSON in section 9.1. Three design choices in this template:
+`boto3_ec2` adds the `import boto3` and client lines in front of the call. `remediation.generator` validates each field in `checks`, calls the function, numbers the steps, and adds the risk and reversible flag from the registry entry. The result is exactly the JSON in section 9.1. Three design choices in this template:
 
 * The backup snapshot carries the tag `cco:backup-of`. The wait step and the rollback find the snapshot by that tag, so the script does not need to capture the new snapshot ID.
 * The delete waits until the snapshot is complete, so the volume is never deleted before its backup exists.

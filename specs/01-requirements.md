@@ -199,7 +199,7 @@ Acceptance criteria use the EARS pattern: "WHEN trigger, THE SYSTEM SHALL respon
 | ID | Assumption | How to check |
 |---|---|---|
 | A1 | The column names in `02-design.md` section 7.1 match real exports. Real exports can add or rename columns. | Compare against AWS Data Exports and Azure Cost Management documentation during task T1.4. Record any change in the design. |
-| A2 | The CUR resource ID for an idle public IPv4 address can be either the allocation ID or the IP address. | Support both forms. The remediation resolves an IP address to its allocation ID first. |
+| A2 | The CUR resource ID for an idle public IPv4 address can be either the allocation ID or the IP address. | Detect both forms. A finding keyed by an IP address is `blocked`, with the reason that a scan must first supply the allocation ID; commands need the allocation ID. (Changed during the build: the generator never guesses the allocation ID.) |
 | A3 | The new AWS account will have almost no billing data. | The live demo uses inventory from the live scan with estimated costs. Billing analysis uses the sample exports. |
 | A4 | Age, lookback, and CPU thresholds can be loosened for the live demo, because the demo resources are minutes old and the first boot builds the image. | Set `CCO_RULE_EC2_IDLE_LOOKBACK_DAYS=1`, `CCO_RULE_EC2_IDLE_MIN_DAYS=0`, `CCO_RULE_EC2_IDLE_CPU_AVG_PCT=50`, `CCO_RULE_EC2_IDLE_CPU_MAX_PCT=100`, and `CCO_RULE_SNAPSHOT_AGE_DAYS=0` on the deployed instance only. |
 | A5 | Prices in the bundled table are us-east-1 list prices on the build date. The live demo runs in eu-north-1, where prices are similar but not identical. | The dashboard labels these costs "estimate (us-east-1 list price)". |
