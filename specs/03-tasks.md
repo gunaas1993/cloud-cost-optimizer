@@ -191,9 +191,10 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
 - [x] **T7.1** Write the multi-stage `Dockerfile` (Node build stage, Python runtime stage, non-root user, `HEALTHCHECK`) and `docker-compose.yml` (app, `postgres:16`, named volume, Alembic migration on start). Write `make smoke`.
   * Refs: R9.1, R9.2, D15
   * Done when: `make smoke` passes on the laptop with PostgreSQL.
-- [ ] **T7.2** Write `scripts/teardown.sh` and `scripts/verify_teardown.sh` before any cloud resource exists. `teardown.sh` deletes resources tagged `cco:demo=true` and snapshots tagged `cco:backup-of`, then runs `terraform destroy`. The verify script checks `eu-north-1` and `us-east-1` for: instances, volumes, snapshots owned by the account, Elastic IPs, NAT gateways, load balancers, security groups other than `default`, and IAM roles and instance profiles whose names start with `cco`. It exits non-zero if anything remains.
+- [x] **T7.2** Write `scripts/teardown.sh` and `scripts/verify_teardown.sh` before any cloud resource exists. `teardown.sh` deletes resources tagged `cco:demo=true` and snapshots tagged `cco:backup-of`, then runs `terraform destroy`. The verify script checks `eu-north-1` and `us-east-1` for: instances, volumes, snapshots owned by the account, Elastic IPs, NAT gateways, load balancers, security groups other than `default`, and IAM roles and instance profiles whose names start with `cco`. It exits non-zero if anything remains.
   * Refs: R9.4
   * Done when: `bash -n` passes for both. The verify script runs against the empty account and reports clean.
+  * Note (2026-12-11): the project's service control policy denies every call in `us-east-1`, so nothing can exist there. The verify script reports those denials as clean, and fails on any other error. It also checks AMIs owned by the project, and prints only AWS error codes, never messages, because messages name the account.
 - [ ] **T7.3** Write the Terraform in `infra/terraform/` as described in D13, plus `scripts/deploy/redeploy.sh`. Add `terraform fmt -check` and `terraform validate` to CI.
   * Refs: R9.3, N2
   * Done when: `terraform validate` passes and `terraform plan` shows only the expected resources.

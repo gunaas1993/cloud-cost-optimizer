@@ -30,7 +30,8 @@ until curl -fsS --max-time 5 "${BASE_URL}/healthz" >/dev/null 2>&1; do
 done
 echo "smoke: /healthz ok"
 
-curl -fsS --max-time 10 "${BASE_URL}/readyz" | grep -q '"ready"' || fail "/readyz is not ready"
+ready=$(curl -fsS --max-time 10 "${BASE_URL}/readyz") || fail "/readyz failed"
+grep -q '"ready"' <<<"$ready" || fail "/readyz is not ready: $ready"
 echo "smoke: /readyz ok"
 
 run=$(api -X POST "${BASE_URL}/api/v1/demo/seed") || fail "POST /api/v1/demo/seed failed"
@@ -42,6 +43,7 @@ open=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["open_findings"]
 ((open > 0)) || fail "the summary shows no open findings"
 echo "smoke: summary ok (${open} open findings)"
 
-curl -fsS --max-time 10 "${BASE_URL}/" | grep -q 'id="root"' || fail "the dashboard is not served at /"
+page=$(curl -fsS --max-time 10 "${BASE_URL}/") || fail "GET / failed"
+grep -q 'id="root"' <<<"$page" || fail "the dashboard is not served at /"
 echo "smoke: dashboard ok"
 echo "smoke: PASS"
