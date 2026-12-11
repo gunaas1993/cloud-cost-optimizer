@@ -104,7 +104,8 @@ def main() -> int:
         number, elapsed, note = append_entry(prompt)
         emit(
             f"prompts.md: logged this prompt as entry {number}.{note} Elapsed Time: {elapsed}. "
-            "End your response with the line printed by `python3 .claude/hooks/elapsed.py`."
+            "End your turn by running `python3 .claude/hooks/elapsed.py --pause` and ending "
+            "your response with the line it prints."
         )
     except Exception as exc:  # never block the human's prompt
         emit(

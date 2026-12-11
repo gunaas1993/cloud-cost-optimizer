@@ -22,11 +22,13 @@ The human never edits any file in this repository. You write and fix everything.
 
 ## Elapsed time
 
-* End every response with one line: `Elapsed Time: Xh Ym`.
-* Get the value by running `python3 .claude/hooks/elapsed.py` as your last command in the turn.
+* End every response with one line: `Elapsed Time: Xh Ym (timer paused)`.
+* The timer runs only while you work on a human prompt. Pause it at the end of every turn: run `python3 .claude/hooks/elapsed.py --pause` as your last command and end your response with the line it prints. The `Stop` hook in `.claude/settings.json` also pauses it when Claude Code runs from this folder. Paused time does not count.
+* The next human prompt resumes the timer: `log_prompt.py` does this when it logs the prompt. If the hook did not run, run `python3 .claude/hooks/elapsed.py --resume` first. Nothing else resumes it.
+* Do not end a turn while your own work is still running, such as a CI run or a build. Wait for it inside the turn, because the paused timer would not count the work you do when it finishes.
+* If the timer was not paused when a turn ended, pause it as of the turn's last message (`pause_timer` in `elapsed.py` takes the time) and tell the human.
 * If elapsed time passes a cut point in `specs/03-tasks.md`, say so and apply the cut rule.
 * The hook starts the timer on the first build prompt and stores it in `.claude/timer.json`. Commit that file so a resumed session keeps the same timer. When the human asks to stop the timer (playbook prompt 14), run `python3 .claude/hooks/elapsed.py --stop`.
-* When the human ends a day's session, run `python3 .claude/hooks/elapsed.py --pause` and commit `.claude/timer.json`. Paused time does not count. The next prompt the hook logs resumes the timer; if the hook did not run, run `python3 .claude/hooks/elapsed.py --resume` first.
 
 ## How to work
 

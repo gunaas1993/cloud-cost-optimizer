@@ -11,6 +11,18 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/elapsed.py\" --pause",
+            "timeout": 10,
+            "statusMessage": "Pausing the build timer"
+          }
+        ]
+      }
     ]
   }
 }

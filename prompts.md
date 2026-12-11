@@ -11,9 +11,9 @@ Reviewed in task T9.4 on 2026-12-11. Session 0 is present, and every build promp
 | Item | Value |
 |---|---|
 | Session 0 (planning) | 15 entries: 12 prompts (2 of them answers to the agent's questions) and 3 built-in commands |
-| Session 1 (build) | 7 prompts (prompt 7 holds answers to the agent's questions), plus 1 audit note written by the agent |
+| Session 1 (build) | 9 prompts (prompt 7 holds answers to the agent's questions), plus 2 audit notes written by the agent |
 | MVP reached | Elapsed 1:03, at 2026-12-11 00:10 +0100: milestones M0 to M5 done, the dashboard running on demo data |
-| Elapsed so far | 3h 18m at 2026-12-11 13:47 +0100. The timer was paused overnight, from 01:29 to 12:58. |
+| Elapsed so far | 3h 35m. The timer was paused overnight, from 01:29 to 12:58, and has been paused since 14:12, when the agent finished the turn for prompt 7. From prompt 8 on, it pauses at the end of every turn and resumes with the next prompt. |
 | Total elapsed | Recorded here when the timer stops (playbook prompt 14) |
 
 ## Session 0: planning
@@ -237,3 +237,19 @@ A: Agent answers y (Recommended). The agent proceeds with all AWS steps and runs
 Q: The deck's title slide and docs/submission.md need your name and your Tagle Tag summary. How should I handle them?
 A: Placeholders for now.
 ```
+
+### 8 · 2026-12-11 14:29 +0100 · Elapsed 3h 35m (timer paused)
+
+```text
+Keeps pause the timer, as in when you finish. And only when I resume the session, you can resume the timer. Keep this as a regular habit, and please pause it now. Or rather pause it exactly at the time when you've finished the previous session.
+```
+
+### 9 · 2026-12-11 14:32 +0100 · Elapsed 3h 35m (timer paused)
+
+```text
+now how can i try the product? demo? 
+
+is it deployed to AWS account already?
+```
+
+Audit note (agent): the hook did not run for prompts 8 and 9, so the agent appended them. As prompt 8 asked, the timer is paused as of 14:12 +0100, when the turn for prompt 7 ended, and these two prompts did not resume it.

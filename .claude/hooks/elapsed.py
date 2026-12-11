@@ -8,7 +8,7 @@ resumes a paused timer.
 
 Usage:
   python3 .claude/hooks/elapsed.py           # prints "Elapsed Time: Xh Ym"
-  python3 .claude/hooks/elapsed.py --pause   # pauses the timer between sessions
+  python3 .claude/hooks/elapsed.py --pause   # pauses the timer at the end of each turn
   python3 .claude/hooks/elapsed.py --resume  # resumes it (log_prompt.py also does this)
   python3 .claude/hooks/elapsed.py --stop    # stops the timer at the end of the challenge
 """
