@@ -2,6 +2,12 @@
 
 Cloud Cost Optimizer & Remediation Engine (CCO). It ingests AWS and Azure billing exports and inventories, finds orphaned and idle resources, prices them, and generates the commands to remove them. FastAPI backend, React dashboard, PostgreSQL or SQLite.
 
+These are the build agent's instructions. **Reviewing the project? Read [AGENTS.md](AGENTS.md) instead.**
+
+## Status
+
+Every milestone is done, and the public evaluation instance is live. Only closure is left: when the human says the evaluation has ended, follow `specs/04-aws-runbook.md` section 8 (teardown, verify, then the human closes the AWS project), then finish task T10.2 and stop the timer.
+
 ## Read first
 
 1. `specs/00-constitution.md`: rules that override everything else.
@@ -58,6 +64,8 @@ The human never edits any file in this repository. You write and fix everything.
 | `make smoke` | Starts the containers and checks health, demo seed, and summary |
 | `make deploy` | Runs `scripts/deploy/deploy.sh`: Terraform apply in `eu-north-1`, open to your current IP only (`PUBLIC_ACCESS=1` opens it to everyone), then waits for `/healthz` (changes AWS) |
 | `make verify-teardown` | Runs `scripts/verify_teardown.sh`: read-only check that no CCO resource is left |
+| `docs/deck/build.sh` | Exports the deck to `index.html` (GitHub Pages), `deck.pdf`, and `deck.pptx` with the video embedded |
+| `uv run scripts/demo/record_demo.py --reset` | Records the demo video on the live app, then restores its demo data |
 
 `scripts/teardown.sh` deletes every CCO resource. It is not a make target, so that it is never run by accident.
 

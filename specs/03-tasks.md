@@ -226,8 +226,12 @@ Cut rule: at 5:00 elapsed, compare progress with this table. If behind by more t
   * Done when: every Mermaid diagram renders on GitHub, and each solution sequence matches the endpoint, service, and table names in the code.
 - [x] **T9.3** Write the deck in `docs/deck/deck.md` with Marp, following the outline in `05-execution-playbook.md`. Export `deck.pptx` and `deck.pdf` with `npx @marp-team/marp-cli`.
   * Done when: both exports open, and every slide is readable at 16:9.
+  * Note (2026-12-11): `build.sh` also exports `index.html`, the slides for GitHub Pages (T9.5).
 - [x] **T9.4** Review `prompts.md`: Session 0 is present, every build prompt is present, and a summary at the top states the prompt count, total elapsed time, and the time the MVP was reached.
   * Done when: the count matches the number of human prompts in the build session.
+- [x] **T9.5** Record the product demo video on the live URL (added 2026-12-11, prompt 13). `scripts/demo/record_demo.py` drives the dashboard with captions and a visible cursor: it uploads the 4 demo files, explores and filters findings, opens a finding's fix, triages, downloads a plan script, uploads `samples/aws_inventory_after_fix.json` to book realized savings, then shows History, Rules, a live scan, and the API docs. It puts the demo data back afterwards. Add the video to the deck, and publish the deck on GitHub Pages from `docs/`.
+  * Refs: N8, R8.3
+  * Done when: the video plays on its slide at https://gunaas1993.github.io/cloud-cost-optimizer/deck/, the PowerPoint has the video embedded, the deck has no placeholders, and the live app shows the 19 documented findings again.
 
 **Checkpoint M9:** push. CI is green.
 

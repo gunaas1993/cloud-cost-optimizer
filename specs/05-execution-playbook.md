@@ -2,6 +2,8 @@
 
 This file tells the human how to run the build so that it follows the challenge rules. It also holds the prompt sequence, the deck outline, and the submission checklist.
 
+**How it went (2026-12-11).** The build followed this plan through M10, in fewer prompts than section 3 lists. The human added four requests on the way: pause the timer at the end of every turn (prompt 8), make the live scan work from Docker (prompt 10), host a public evaluation instance (prompts 11 and 12, task T10.3), and a recorded demo video with the deck on GitHub Pages (prompt 13, task T9.5). What is left is section 3's closing prompts: tear down after the evaluation, close the AWS project, and stop the timer.
+
 ## 1. How the sessions fit the rules
 
 | Rule from the brief | How this plan follows it |

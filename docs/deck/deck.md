@@ -15,7 +15,8 @@ style: |
   .small { font-size: 18px; }
   .tiny { font-size: 15px; }
   .muted { color: #6b7280; }
-  .placeholder { background: #fff3c4; padding: 0 6px; }
+  video { display: block; margin: 0 auto; width: 92%; border-radius: 10px; box-shadow: 0 8px 24px rgba(15,42,74,.25); }
+  .links { font-size: 19px; line-height: 1.6; }
   section p:has(> img) { text-align: center; margin: 4px 0; }
   section.title { justify-content: center; }
   section.title h1 { font-size: 52px; }
@@ -28,11 +29,11 @@ style: |
 
 ### Find cloud waste, put a price on it, and generate a safe fix
 
-<span class="placeholder">[Your name]</span> · 11 December 2026
+Gunaalan Srinivasan · 11 December 2026
 Andela 2026 New Hire Challenge
-Tagle Tag: <span class="placeholder">[Tagle Tag summary]</span>
+Tagle Tag: **The Connector**, AI readiness stage Foundation Practitioner
 
-<span class="muted small">Live: ec2-13-48-250-81.eu-north-1.compute.amazonaws.com<br/>github.com/gunaas1993/cloud-cost-optimizer</span>
+<span class="muted small">Live app: ec2-13-48-250-81.eu-north-1.compute.amazonaws.com<br/>Slides and demo video: gunaas1993.github.io/cloud-cost-optimizer/deck<br/>Code: github.com/gunaas1993/cloud-cost-optimizer</span>
 
 ---
 
@@ -58,6 +59,18 @@ Cloud accounts keep paying for things nobody uses:
 <br>
 
 **CCO never runs a fix itself.** It is read-only by design: it generates the commands, and a person runs them with their own credentials.
+
+---
+
+## Product demo: the live deployment
+
+<video controls preload="metadata" poster="media/cco-demo-poster.jpg" src="media/cco-demo.mp4"></video>
+
+<div class="tiny muted" style="text-align:center">
+
+Recorded on the public URL: upload 4 files → 19 findings → evidence and fix → triage → download the script → upload the inventory taken after the fix → 154.84 USD a month realized → History, Rules, a live AWS scan, the API docs. <a href="https://gunaas1993.github.io/cloud-cost-optimizer/deck/media/cco-demo.mp4">Open the video on its own</a>.
+
+</div>
 
 ---
 
@@ -225,7 +238,25 @@ if check available aws ec2 describe-volumes --region us-east-1 \
 
 ## Dashboard: a finding and its fix
 
-![h:560](../screenshots/finding-drawer.png)
+![h:560](img/demo-finding-fix.png)
+
+---
+
+## Remove waste in bulk, then confirm the savings
+
+<div class="small">
+
+Select findings, download one script, run it with your own credentials, then upload the next inventory or scan again. Fixed resources resolve as `remediated`, and their cost counts as realized savings.
+
+</div>
+
+![w:560](img/demo-script.png) ![w:560](img/demo-overview-after-fix.png)
+
+<div class="tiny">
+
+Left: the plan script for 4 findings, dry run by default, with a precheck, a confirmation, and a backup before each delete. Right: after `samples/aws_inventory_after_fix.json`, 4 findings resolve as `remediated` and **154.84 USD a month** is realized. A golden test pins these numbers.
+
+</div>
 
 ---
 
@@ -257,12 +288,12 @@ Terraform deploy to `eu-north-1`, 3 tagged waste resources, scan from the dashbo
 
 | Check | Result |
 |---|---|
-| Backend tests (pytest) | **408 pass**, **98% line coverage**, warnings fail the build |
-| Same suite on PostgreSQL 16 | 408 pass |
-| Golden dataset | `POST /demo/seed` gives exactly the 19 documented findings (416.48 USD a month) |
+| Backend tests (pytest) | **410 pass**, **98% line coverage**, warnings fail the build |
+| Same suite on PostgreSQL 16 | 410 pass |
+| Golden dataset | `POST /demo/seed` gives exactly the 19 documented findings (416.48 USD a month); the after-fix inventory resolves exactly 4 |
 | Worked example | Design section 18 replayed against moto, row for row |
 | Dashboard tests (Vitest) | **72 pass**, plus oxlint with jsx-a11y and strict TypeScript |
-| End to end | Playwright journeys in a real browser; Docker smoke test on PostgreSQL |
+| End to end | Playwright journeys in a real browser; the demo video is a scripted Playwright run on the live URL; Docker smoke test on PostgreSQL |
 | Infrastructure | `terraform validate`, ShellCheck on every script |
 | Code review | 4 review agents commented; every comment fixed and recorded |
 
@@ -276,7 +307,7 @@ Terraform deploy to `eu-north-1`, 3 tagged waste resources, scan from the dashbo
 
 * **One tool, Claude Code, wrote every file.** The human edited nothing. The human decided, reviewed, and signed in to AWS.
 * **Spec first.** A planning session wrote a constitution, requirements with IDs, a design with sequence diagrams, and an ordered task list with "done when" checks (about 3,300 lines) before any code.
-* **Audit trail.** A prompt hook logs every prompt verbatim with the elapsed time, redacts credentials, and keeps a pausable build timer: 15 planning prompts, and <span class="placeholder">[N]</span> build prompts.
+* **Audit trail.** A prompt hook logs every prompt verbatim with the elapsed time, redacts credentials, and keeps a pausable build timer: 12 planning prompts and 13 build prompts.
 * **What worked:** tests first for core logic, a golden dataset, review agents in parallel, and failing on warnings (that caught a leaked database connection).
 * **What did not, at first:**
   * The first boot of a t3.small was throttled: standard CPU credits start at zero, so we switched to unlimited.
@@ -298,12 +329,12 @@ Terraform deploy to `eu-north-1`, 3 tagged waste resources, scan from the dashbo
 | Code review by 4 agents, all fixed | | 2:20 |
 | M7 Docker, Terraform, deploy | 5:45 | 2:38 |
 | M8 live demo, then teardown | 6:10 | 2:44 |
-| M9 docs and deck, M10 submission | 7:05 | <span class="placeholder">[final]</span> |
+| M9 docs, deck, and demo video; M10 submission | 7:05 | **4:36** |
 
 * **Demo AWS spend:** about 11 minutes of resources, under 0.02 USD, paid from Free plan credits.
 * **Demo teardown verified:** `verify_teardown.sh` printed `CLEAN` for `eu-north-1`, `us-east-1`, and IAM.
 * **Live for evaluators:** a public instance with the demo data, about 0.70 USD a day until the evaluation ends.
-* AWS project and management account closed: <span class="placeholder">[date]</span>.
+* **When the evaluation ends:** `teardown.sh` deletes the instance, `verify_teardown.sh` must print `CLEAN`, and the AWS project and its management account are closed.
 
 </div>
 
@@ -323,3 +354,21 @@ Terraform deploy to `eu-north-1`, 3 tagged waste resources, scan from the dashbo
 <br>
 
 **Repository:** github.com/gunaas1993/cloud-cost-optimizer · **Prompt log:** `prompts.md` · **Live demo:** `docs/live-demo.md`
+
+---
+
+## Try it yourself
+
+<div class="links">
+
+* **Live app:** http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com (demo data loaded; upload the files in `samples/`)
+* **Slides and video:** https://gunaas1993.github.io/cloud-cost-optimizer/deck/
+* **Code:** https://github.com/gunaas1993/cloud-cost-optimizer
+* **Reviewing with an AI agent?** Point it at `AGENTS.md`: links, a 5-minute check of every claim, and a map of the code.
+* **Run it locally:** `docker compose up --build -d`, then open http://localhost:8000 and click **Load demo data**.
+
+</div>
+
+<br>
+
+<span class="small muted">Prompt log: `prompts.md` · Specs: `specs/` · Live AWS demo evidence: `docs/live-demo.md` · Teardown: `docs/teardown-report.md`</span>

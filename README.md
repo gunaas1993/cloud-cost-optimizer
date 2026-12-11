@@ -4,9 +4,23 @@
 
 CCO finds the cloud resources you pay for but do not use: unattached disks, idle IP addresses, orphaned snapshots, idle or long-stopped machines, and idle load balancers and NAT gateways. It reads AWS and Azure billing exports, resource inventories, and a read-only live AWS scan. It puts a monthly price on each finding and generates the commands to remove it. **It never runs those commands itself.**
 
-**Try it live:** [http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com](http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com). The demo data is already loaded. Upload your own files from [samples/](samples/), or start a live scan of the AWS project that hosts it. Plain HTTP; the instance runs until the evaluation ends.
+## For reviewers
 
-It works in four steps:
+| | |
+|---|---|
+| **Live app** | [http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com](http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com): demo data loaded, uploads and the live AWS scan enabled. Plain HTTP; it runs until the evaluation ends. |
+| **Slides, with the demo video** | [gunaas1993.github.io/cloud-cost-optimizer/deck](https://gunaas1993.github.io/cloud-cost-optimizer/deck/) (arrow keys to move, F for full screen). Also as [PDF](docs/deck/deck.pdf) and [PowerPoint](docs/deck/deck.pptx), with the video embedded. |
+| **Demo video** | [cco-demo.mp4](https://gunaas1993.github.io/cloud-cost-optimizer/deck/media/cco-demo.mp4), about 4 minutes, recorded on the live app by [scripts/demo/record_demo.py](scripts/demo/record_demo.py) |
+| **Reviewing with an AI agent?** | Point it at [AGENTS.md](AGENTS.md): every link, a 5-minute check of each claim, and a map of the code |
+| **Submission summary** | [docs/submission.md](docs/submission.md). Every human prompt, with elapsed time: [prompts.md](prompts.md) |
+
+[![The demo video: upload, detect, fix, and confirm the savings](docs/deck/media/cco-demo-poster.jpg)](https://gunaas1993.github.io/cloud-cost-optimizer/deck/media/cco-demo.mp4)
+
+**To see detection work on the live app,** upload files from [samples/](samples/) on the Data Sources page. Then upload [samples/aws_inventory_after_fix.json](samples/aws_inventory_after_fix.json), the inventory after the remediation script ran: 4 findings resolve as `remediated`, and 154.84 USD a month shows as realized savings. `POST /api/v1/demo/seed` puts the demo data back.
+
+## How it works
+
+Four steps, from data to a fix:
 
 1. **Ingest.** Upload AWS CUR (legacy or 2.0), FOCUS, or Azure cost exports, or an inventory file, or scan an AWS account read-only. Every source lands in one normalized schema.
 2. **Detect.** 11 rules (7 AWS, 4 Azure) run after every upload or scan. Each finding moves through `open`, `acknowledged`, `suppressed`, and `resolved` across runs.
@@ -24,6 +38,7 @@ It works in four steps:
 
 ## Contents
 
+* [For reviewers](#for-reviewers)
 * [Architecture](#architecture)
 * [User journeys](#user-journeys)
 * [Quick start](#quick-start)
@@ -220,12 +235,12 @@ uv run scripts/screenshots.py   # browser journeys with Playwright (build the da
 
 | Suite | What it covers | Result |
 |---|---|---|
-| Backend, pytest | 408 tests: parsers for every format, each rule's positive and negative cases, pricing, validators and injection cases, templates, the generated script with a fake `aws` on `PATH`, every endpoint, the scanner against moto, and the [worked example](specs/02-design.md#18-worked-example-one-unattached-volume-end-to-end) replayed end to end | All pass, 98% line coverage, warnings are errors |
-| Backend on PostgreSQL 16 | The same 408 tests on PostgreSQL | All pass |
-| Golden dataset | `POST /demo/seed` must produce exactly the findings in [samples/EXPECTED_FINDINGS.md](samples/EXPECTED_FINDINGS.md) | Pass |
-| Dashboard, Vitest | 72 tests: formatters, filters in the URL, tables, the drawer, remediation tabs, copy, uploads, scans | All pass |
+| Backend, pytest | 410 tests: parsers for every format, each rule's positive and negative cases, pricing, validators and injection cases, templates, the generated script with a fake `aws` on `PATH`, every endpoint, the scanner against moto, and the [worked example](specs/02-design.md#18-worked-example-one-unattached-volume-end-to-end) replayed end to end | All pass, 98% line coverage, warnings are errors |
+| Backend on PostgreSQL 16 | The same 410 tests on PostgreSQL | All pass |
+| Golden dataset | `POST /demo/seed` must produce exactly the findings in [samples/EXPECTED_FINDINGS.md](samples/EXPECTED_FINDINGS.md), and the after-fix inventory must resolve exactly the 4 fixed ones | Pass |
+| Dashboard, Vitest | 73 tests: formatters, filters in the URL, tables, the drawer, remediation tabs, copy, uploads, scans | All pass |
 | Contract | CI regenerates `docs/openapi.json` and the TypeScript types and fails on any difference | Pass |
-| Smoke and E2E | Docker image with PostgreSQL; Playwright journeys in a real browser | Pass |
+| Smoke and E2E | Docker image with PostgreSQL; Playwright journeys in a real browser; the demo video is a scripted Playwright run on the live app | Pass |
 | Infrastructure | `terraform fmt` and `validate`, ShellCheck on every script | Pass |
 
 CI runs all of these on every push.
@@ -246,6 +261,8 @@ This project was built for the Andela 2026 New Hire Challenge. One AI tool, Clau
 | Code review by 4 agents, all comments fixed | | 2:20 |
 | M7 Docker, Terraform, deploy | 5:45 | 2:38 |
 | M8 live demo | 6:10 | 2:42 |
+| Public evaluation instance | | 3:54 |
+| M9 docs, deck, and demo video; M10 submission | 7:05 | 4:36 |
 
 ## Limitations and next steps
 

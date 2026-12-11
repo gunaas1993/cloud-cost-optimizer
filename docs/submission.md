@@ -2,18 +2,19 @@
 
 **Project:** Cloud Cost Optimizer & Remediation Engine (CCO): a Python, API-first service with a free database and a dashboard. It finds idle and orphaned cloud resources, prices them, and generates safe remediation commands that it never runs itself.
 
-**Status: draft.** Two items wait for the human. Each is marked _pending_ below:
-- the Tagle Tag summary;
-- the teardown of the live dashboard and the closure of the AWS project and management account, after the evaluation.
+**Submitted by:** Gunaalan Srinivasan, 11 December 2026.
+
+**Status: ready for evaluation.** The live app stays up until the evaluation ends. Then the agent tears it down, `verify_teardown.sh` must print `CLEAN`, and the human closes the AWS project and its management account (task T10.2).
 
 | Item | Link or value |
 |---|---|
-| Tagle Tag summary | _pending: the human pastes it in chat, and the agent adds it here and to the deck's title slide_ |
+| Tagle Tag | **The Connector**, AI readiness stage Foundation Practitioner, from the [Tagle AI readiness quiz](https://tagle.ai/quiz) taken on 2026-12-10 (prompt 0.15 in `prompts.md`) |
 | Live dashboard | [http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com](http://ec2-13-48-250-81.eu-north-1.compute.amazonaws.com): demo data loaded, uploads and the live AWS scan enabled. Runs until the evaluation ends. |
-| Public GitHub repository | https://github.com/gunaas1993/cloud-cost-optimizer |
+| Slides, with the demo video | [gunaas1993.github.io/cloud-cost-optimizer/deck](https://gunaas1993.github.io/cloud-cost-optimizer/deck/). Also [deck.pdf](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/deck/deck.pdf) and [deck.pptx](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/deck/deck.pptx) (video embedded), source [deck.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/deck/deck.md) |
+| Demo video | [cco-demo.mp4](https://gunaas1993.github.io/cloud-cost-optimizer/deck/media/cco-demo.mp4), recorded on the live dashboard by `scripts/demo/record_demo.py` |
+| Public GitHub repository | https://github.com/gunaas1993/cloud-cost-optimizer. Reviewer guide for people and AI agents: [AGENTS.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/AGENTS.md) |
 | Prompt log | [prompts.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/prompts.md): every prompt verbatim, with time and elapsed build time |
-| AI-generated deck | [deck.pdf](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/deck/deck.pdf), [deck.pptx](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/deck/deck.pptx), source [deck.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/deck/deck.md) |
-| Cloud teardown confirmation | [teardown-report.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/teardown-report.md): after the demo, `verify_teardown.sh` printed `CLEAN` on 2026-12-11. The live dashboard was then deployed for evaluators. Its teardown and the AWS project closure follow when the evaluation ends. |
+| Cloud teardown confirmation | [teardown-report.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/teardown-report.md): after the live AWS demo, `verify_teardown.sh` printed `CLEAN` on 2026-12-11. The evaluation instance was deployed afterwards; its teardown and the project closure follow when the evaluation ends. |
 
 ## What was built
 
@@ -32,7 +33,7 @@
 | How to run it, and what it does | [README.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/README.md) |
 | Architecture and decisions | [docs/architecture.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/architecture.md) |
 | Live AWS demo: 4 findings, then the script ran, then 3 resolved and 3.78 USD a month realized | [docs/live-demo.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/live-demo.md) |
-| Tests: 408 backend tests (98% coverage) on SQLite and PostgreSQL 16, 72 dashboard tests, a golden dataset, Playwright, a Docker smoke test | [README, Testing](https://github.com/gunaas1993/cloud-cost-optimizer#testing), CI on every push |
+| Tests: 410 backend tests (98% coverage) on SQLite and PostgreSQL 16, 73 dashboard tests, a golden dataset, Playwright, a Docker smoke test | [README, Testing](https://github.com/gunaas1993/cloud-cost-optimizer#testing), CI on every push |
 | Code review by 4 agents, all comments resolved | [docs/reviews/code-review-1.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/docs/reviews/code-review-1.md) |
 | Spec-driven process | [specs/](https://github.com/gunaas1993/cloud-cost-optimizer/tree/main/specs) and [CLAUDE.md](https://github.com/gunaas1993/cloud-cost-optimizer/blob/main/CLAUDE.md) |
 
@@ -40,5 +41,6 @@
 
 * **MVP:** reached at 1:03 elapsed. That covers milestones M0 to M5: API, rules, remediation, and dashboard.
 * **Live AWS demo:** done at 2:42.
-* **Total elapsed:** _recorded when the timer stops_.
+* **Public evaluation instance:** live at 3:54.
+* **Docs, deck, and demo video finished:** at 4:36 elapsed. The timer pauses between turns; `prompts.md` records the final total when it stops.
 * The goal was an MVP in 4 to 6 hours, within a 16-hour window.
